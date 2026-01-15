@@ -265,26 +265,32 @@ contract YieldVault is ERC4626, ERC20Permit, Ownable, Shutdownable, UUPSUpgradea
     /////////////////////////////////////////////////////////////*/
 
     /// @inheritdoc ERC4626
-    function deposit(uint256 assets, address receiver) public override whenNotPaused whenNotShutdown returns (uint256) {
+    function deposit(
+        uint256 assets,
+        address receiver
+    ) public virtual override whenNotPaused whenNotShutdown returns (uint256) {
         if (assets < _getVaultStorage()._minimumDepositLimit) revert AmountIsBelowDepositLimit();
         return super.deposit(assets, receiver);
     }
 
     /// @inheritdoc ERC4626
-    function mint(uint256 shares, address receiver) public override whenNotPaused whenNotShutdown returns (uint256) {
+    function mint(
+        uint256 shares,
+        address receiver
+    ) public virtual override whenNotPaused whenNotShutdown returns (uint256) {
         uint256 _assets = previewMint(shares);
         if (_assets < _getVaultStorage()._minimumDepositLimit) revert AmountIsBelowDepositLimit();
         return super.mint(shares, receiver);
     }
 
     /// @inheritdoc ERC4626
-    function withdraw(uint256 assets_, address receiver_, address owner_) public override returns (uint256) {
+    function withdraw(uint256 assets_, address receiver_, address owner_) public virtual override returns (uint256) {
         _beforeWithdraw(assets_);
         return super.withdraw(assets_, receiver_, owner_);
     }
 
     /// @inheritdoc ERC4626
-    function redeem(uint256 shares_, address receiver_, address owner_) public override returns (uint256) {
+    function redeem(uint256 shares_, address receiver_, address owner_) public virtual override returns (uint256) {
         if (shares_ == 0) revert ZeroShares();
         _beforeWithdraw(previewRedeem(shares_));
         return super.redeem(shares_, receiver_, owner_);

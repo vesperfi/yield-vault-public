@@ -6,6 +6,7 @@ import {Test} from "forge-std/Test.sol";
 import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
 import {YieldVaultFactory} from "src/YieldVaultFactory.sol";
 import {YieldVault} from "src/YieldVault.sol";
+import {WhitelistedYieldVault} from "src/WhitelistedYieldVault.sol";
 import {MockERC20} from "test/mocks/MockERC20.sol";
 
 contract YieldVaultFactoryTest is Test {
@@ -68,6 +69,31 @@ contract YieldVaultFactoryTest is Test {
         assertEq(vaultContract2.asset(), address(asset2));
     }
 
+    function test_createWhitelistedVault() public {
+        WhitelistedYieldVault whitelistedImpl = new WhitelistedYieldVault();
+        vm.prank(owner);
+        factory.updateWhitelistedImplementation(address(whitelistedImpl));
+
+        // vault address is unknown before call; ignore first topic, check rest and data
+        vm.expectEmit(false, true, true, true);
+        emit YieldVaultFactory.WhitelistedVaultCreated(
+            address(0),
+            VAULT_NAME,
+            VAULT_SYMBOL,
+            address(asset),
+            address(this)
+        );
+
+        vm.prank(owner);
+        address vault = factory.createWhitelistedVault(VAULT_NAME, VAULT_SYMBOL, address(asset), address(this));
+
+        WhitelistedYieldVault vaultContract = WhitelistedYieldVault(vault);
+        assertEq(vaultContract.asset(), address(asset));
+        assertEq(vaultContract.name(), VAULT_NAME);
+        assertEq(vaultContract.symbol(), VAULT_SYMBOL);
+        assertEq(vaultContract.owner(), address(this));
+    }
+
     /*/////////////////////////////////////////////////////////////
                     Update Implementation Tests
     /////////////////////////////////////////////////////////////*/
@@ -90,5 +116,28 @@ contract YieldVaultFactoryTest is Test {
         vm.expectRevert(abi.encodeWithSelector(Ownable.OwnableUnauthorizedAccount.selector, alice));
         vm.prank(alice);
         factory.updateImplementation(address(newImplementation));
+    }
+
+    function test_updateWhitelistedImplementation() public {
+        WhitelistedYieldVault newImplementation = new WhitelistedYieldVault();
+
+        vm.expectEmit(true, true, false, false);
+        emit YieldVaultFactory.WhitelistedImplementationUpdated(
+            factory.whitelistedVaultImplementation(),
+            address(newImplementation)
+        );
+
+        vm.prank(owner);
+        factory.updateWhitelistedImplementation(address(newImplementation));
+
+        assertEq(factory.whitelistedVaultImplementation(), address(newImplementation));
+    }
+
+    function test_updateWhitelistedImplementation_revertWhen_callerIsNotOwner() public {
+        WhitelistedYieldVault newImplementation = new WhitelistedYieldVault();
+
+        vm.expectRevert(abi.encodeWithSelector(Ownable.OwnableUnauthorizedAccount.selector, alice));
+        vm.prank(alice);
+        factory.updateWhitelistedImplementation(address(newImplementation));
     }
 }

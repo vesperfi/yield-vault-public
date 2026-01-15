@@ -14,13 +14,24 @@ contract YieldVaultFactory is Ownable2Step {
     /// @notice Address of the YieldVault implementation contract (for proxy deployments)
     address public vaultImplementation;
 
+    /// @notice Address of the Whitelisted YieldVault implementation contract (for proxy deployments)
+    address public whitelistedVaultImplementation;
+
     /// @notice Emitted when a new upgradable vault is created
     /// @param vault Address of the newly created vault proxy
     /// @param name Name of the vault token
     /// @param symbol Symbol of the vault token
     /// @param asset Address of the underlying asset
     /// @param owner Owner of the vault
-    event UpgradableVaultCreated(
+    event VaultCreated(address indexed vault, string name, string symbol, address indexed asset, address indexed owner);
+
+    /// @notice Emitted when a new upgradable Whitelisted YieldVault is created
+    /// @param vault Address of the newly created whitelisted vault proxy
+    /// @param name Name of the vault token
+    /// @param symbol Symbol of the vault token
+    /// @param asset Address of the underlying asset
+    /// @param owner Owner of the vault
+    event WhitelistedVaultCreated(
         address indexed vault,
         string name,
         string symbol,
@@ -32,6 +43,11 @@ contract YieldVaultFactory is Ownable2Step {
     /// @param oldImplementation Previous implementation address
     /// @param newImplementation New implementation address
     event ImplementationUpdated(address indexed oldImplementation, address indexed newImplementation);
+
+    /// @notice Emitted when the whitelisted implementation address is updated
+    /// @param oldImplementation Previous whitelisted implementation address
+    /// @param newImplementation New whitelisted implementation address
+    event WhitelistedImplementationUpdated(address indexed oldImplementation, address indexed newImplementation);
 
     error AddressIsNull();
     error ImplementationIsNotContract();
@@ -60,22 +76,67 @@ contract YieldVaultFactory is Ownable2Step {
     }
 
     /**
+     * @notice Updates the Whitelisted YieldVault implementation address
+     * @dev Only callable by the owner
+     * @param newImplementation_ Address of the new WhitelistedYieldVault implementation contract
+     */
+    function updateWhitelistedImplementation(address newImplementation_) external onlyOwner {
+        if (newImplementation_ == address(0)) revert AddressIsNull();
+        if (newImplementation_.code.length == 0) revert ImplementationIsNotContract();
+        address oldImplementation = whitelistedVaultImplementation;
+        whitelistedVaultImplementation = newImplementation_;
+        emit WhitelistedImplementationUpdated(oldImplementation, newImplementation_);
+    }
+
+    /**
      * @notice Creates a new upgradable YieldVault
      * @param name_ Name of the vault token (e.g., "Vesper vault USDC")
      * @param symbol_ Symbol of the vault token (e.g., "vUSDC")
      * @param asset_ Address of the underlying asset (ERC20 token)
      * @param owner_ Address that will own the created vault
-     * @return vault Address of the newly created vault
+     * @return _vault Address of the newly created vault
      */
     function createVault(
         string memory name_,
         string memory symbol_,
         address asset_,
         address owner_
-    ) public onlyOwner returns (address vault) {
+    ) public onlyOwner returns (address _vault) {
+        _vault = _deployVault(vaultImplementation, name_, symbol_, asset_, owner_);
+        emit VaultCreated(_vault, name_, symbol_, asset_, owner_);
+
+        return _vault;
+    }
+
+    /**
+     * @notice Creates a new upgradable Whitelisted YieldVault
+     * @param name_ Name of the vault token (e.g., "Vesper vault USDC")
+     * @param symbol_ Symbol of the vault token (e.g., "vUSDC")
+     * @param asset_ Address of the underlying asset (ERC20 token)
+     * @param owner_ Address that will own the created vault
+     * @return _vault Address of the newly created vault
+     */
+    function createWhitelistedVault(
+        string memory name_,
+        string memory symbol_,
+        address asset_,
+        address owner_
+    ) public onlyOwner returns (address _vault) {
+        _vault = _deployVault(whitelistedVaultImplementation, name_, symbol_, asset_, owner_);
+        emit WhitelistedVaultCreated(_vault, name_, symbol_, asset_, owner_);
+
+        return _vault;
+    }
+
+    function _deployVault(
+        address implementation,
+        string memory name_,
+        string memory symbol_,
+        address asset_,
+        address owner_
+    ) internal returns (address _vault) {
         if (asset_ == address(0)) revert AddressIsNull();
 
-        // Create upgradable vault using ERC1967Proxy
         bytes memory initData = abi.encodeWithSignature(
             "initialize(string,string,address,address)",
             name_,
@@ -83,10 +144,7 @@ contract YieldVaultFactory is Ownable2Step {
             asset_,
             owner_
         );
-        ERC1967Proxy proxy = new ERC1967Proxy(vaultImplementation, initData);
-        vault = address(proxy);
-        emit UpgradableVaultCreated(vault, name_, symbol_, asset_, owner_);
-
-        return vault;
+        ERC1967Proxy proxy = new ERC1967Proxy(implementation, initData);
+        _vault = address(proxy);
     }
 }
