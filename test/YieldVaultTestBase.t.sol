@@ -19,7 +19,7 @@ contract YieldVaultTestBase is Test {
     uint256 debtRatio2 = 1_000;
     uint256 assetUnit;
 
-    function setUp() public {
+    function setUp() public virtual {
         vault = new YieldVault();
         asset = new MockERC20();
         assetUnit = 10 ** asset.decimals();
