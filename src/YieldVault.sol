@@ -699,37 +699,31 @@ contract YieldVault is ERC4626, ERC20Permit, Ownable, Shutdownable, UUPSUpgradea
         VaultStorage storage $ = _getVaultStorage();
         // Withdraw assets from queue
         IERC20 _asset = IERC20(asset());
-        uint256 _debt;
-        uint256 _balanceBefore;
-        uint256 _assetsWithdrawn;
         uint256 _totalAssetsWithdrawn;
         address[] memory _withdrawQueue = $._withdrawQueue;
         uint256 _len = _withdrawQueue.length;
         for (uint256 i; i < _len; i++) {
             uint256 _assetsNeeded = assets_ - _totalAssetsWithdrawn;
             address _currentStrategy = _withdrawQueue[i];
-            _debt = $._strategyConfig[_currentStrategy].totalDebt;
-            if (_debt == 0) {
+            uint256 _debt = $._strategyConfig[_currentStrategy].totalDebt;
+            if (_debt == 0) continue;
+
+            // Should not withdraw more than current debt of strategy.
+            _assetsNeeded = Math.min(_assetsNeeded, _debt);
+            uint256 _balanceBefore = _asset.balanceOf(address(this));
+            try IStrategy(_currentStrategy).withdraw(_assetsNeeded) {
+                uint256 _assetsWithdrawn = _asset.balanceOf(address(this)) - _balanceBefore;
+
+                // Reduce debt by min(currentDebt, amount received)
+                uint256 _debtToReduce = Math.min(_debt, _assetsWithdrawn);
+                // update strategy debt and global debt
+                $._strategyConfig[_currentStrategy].totalDebt -= _debtToReduce;
+                $._totalDebt -= _debtToReduce;
+
+                _totalAssetsWithdrawn += _assetsWithdrawn;
+            } catch {
                 continue;
             }
-            if (_assetsNeeded > _debt) {
-                // Should not withdraw more than current debt of strategy.
-                _assetsNeeded = _debt;
-            }
-            _balanceBefore = _asset.balanceOf(address(this));
-            // solhint-disable no-empty-blocks
-            try IStrategy(_currentStrategy).withdraw(_assetsNeeded) {} catch {
-                continue;
-            }
-            _assetsWithdrawn = _asset.balanceOf(address(this)) - _balanceBefore;
-
-            // To be on safe side, take a min of strategy debt and withdrawn.
-            uint256 _debtToReduce = Math.min(_debt, _assetsWithdrawn);
-            // update strategy debt and global debt
-            $._strategyConfig[_currentStrategy].totalDebt -= _debtToReduce;
-            $._totalDebt -= _debtToReduce;
-
-            _totalAssetsWithdrawn += _assetsWithdrawn;
 
             if (_totalAssetsWithdrawn >= assets_) {
                 // withdraw done
