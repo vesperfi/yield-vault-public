@@ -41,6 +41,7 @@ contract YieldVault is ERC4626, ERC20Permit, Ownable, Shutdownable, UUPSUpgradea
     error LossTooHigh();
     error ProfitAndLossCannotBeReportedTogether();
     error RemoveFromListFailed();
+    error RepayAmountExceedsDebt(uint256 actual, uint256 expected);
     error StrategyIsActive();
     error StrategyIsNotActive();
     error TotalDebtShouldBeZero();
@@ -75,7 +76,7 @@ contract YieldVault is ERC4626, ERC20Permit, Ownable, Shutdownable, UUPSUpgradea
     event KeeperRemoved(address indexed keeper);
     event MaintainerAdded(address indexed maintainer);
     event MaintainerRemoved(address indexed maintainer);
-
+    event StrategyDebtRepaid(address indexed strategy, uint256 amount);
     event Swept(address indexed token, address indexed to, uint256 amount);
 
     /*/////////////////////////////////////////////////////////////
@@ -375,6 +376,15 @@ contract YieldVault is ERC4626, ERC20Permit, Ownable, Shutdownable, UUPSUpgradea
             _reportLoss($, msg.sender, loss_);
             emit LossReported(msg.sender, loss_);
         }
+    }
+
+    /// @notice onlyStrategy:: Repay debt by transferring assets back to the vault.
+    /// @param amount_ Amount of assets to repay.
+    function repayDebt(uint256 amount_) external {
+        if (!_getVaultStorage()._strategyConfig[msg.sender].active) revert StrategyIsNotActive();
+        _reduceStrategyDebt(msg.sender, amount_);
+        IERC20(asset()).safeTransferFrom(msg.sender, address(this), amount_);
+        emit StrategyDebtRepaid(msg.sender, amount_);
     }
 
     /*/////////////////////////////////////////////////////////////
@@ -706,6 +716,21 @@ contract YieldVault is ERC4626, ERC20Permit, Ownable, Shutdownable, UUPSUpgradea
             }
         }
         return _totalAssetsWithdrawn;
+    }
+
+    /**
+     * @dev Reduce a strategy's debt accounting by up to `amount_`.
+     * Uses `min(totalDebt, amount_)` to avoid underflow and future proof.
+     */
+    function _reduceStrategyDebt(address strategy_, uint256 amount_) internal {
+        VaultStorage storage $ = _getVaultStorage();
+        StrategyConfig storage _config = $._strategyConfig[strategy_];
+
+        if (amount_ > _config.totalDebt) revert RepayAmountExceedsDebt(amount_, _config.totalDebt);
+        if (amount_ > 0) {
+            _config.totalDebt -= amount_;
+            $._totalDebt -= amount_;
+        }
     }
 
     /**
