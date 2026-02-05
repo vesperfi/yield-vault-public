@@ -139,7 +139,21 @@ contract YieldVault is ERC4626, ERC20Permit, Ownable, Shutdownable, UUPSUpgradea
     /// @param symbol_ symbol for vault shares.
     /// @param asset_ Collateral asset address.
     /// @param owner_ Owner/governor address.
-    function initialize(string memory name_, string memory symbol_, address asset_, address owner_) public initializer {
+    function initialize(
+        string memory name_,
+        string memory symbol_,
+        address asset_,
+        address owner_
+    ) public virtual initializer {
+        _initializeYieldVault(name_, symbol_, asset_, owner_);
+    }
+
+    function _initializeYieldVault(
+        string memory name_,
+        string memory symbol_,
+        address asset_,
+        address owner_
+    ) internal onlyInitializing {
         if (asset_ == address(0)) revert AddressIsNull();
         __ERC20_init(name_, symbol_);
         __ERC4626_init(IERC20(asset_));
@@ -174,6 +188,13 @@ contract YieldVault is ERC4626, ERC20Permit, Ownable, Shutdownable, UUPSUpgradea
                             Getters
     /////////////////////////////////////////////////////////////*/
 
+    /// @notice Returns the current credit line available to a strategy.
+    /// @param strategy_ Strategy address.
+    function creditLimit(address strategy_) external view returns (uint256) {
+        VaultStorage storage $ = _getVaultStorage();
+        return _availableCreditLimit($._strategyConfig[strategy_], $._totalDebtRatio, $._totalDebt);
+    }
+
     function decimals() public view override(ERC20, ERC4626) returns (uint8) {
         return ERC4626.decimals();
     }
@@ -190,7 +211,7 @@ contract YieldVault is ERC4626, ERC20Permit, Ownable, Shutdownable, UUPSUpgradea
         return _getVaultStorage()._strategyConfig[strategy_];
     }
 
-    function getWithdrawQueue() external view returns (address[] memory) {
+    function getWithdrawQueue() public view returns (address[] memory) {
         return _getVaultStorage()._withdrawQueue;
     }
 
@@ -223,7 +244,7 @@ contract YieldVault is ERC4626, ERC20Permit, Ownable, Shutdownable, UUPSUpgradea
         return convertToAssets(1e18);
     }
 
-    function totalAssets() public view override returns (uint256) {
+    function totalAssets() public view virtual override returns (uint256) {
         VaultStorage storage $ = _getVaultStorage();
         return $._totalDebt + super.totalAssets();
     }
@@ -232,7 +253,7 @@ contract YieldVault is ERC4626, ERC20Permit, Ownable, Shutdownable, UUPSUpgradea
         return _getVaultStorage()._totalDebt;
     }
 
-    function totalDebtOf(address strategy_) external view returns (uint256) {
+    function totalDebtOf(address strategy_) public view returns (uint256) {
         return _getVaultStorage()._strategyConfig[strategy_].totalDebt;
     }
 
@@ -753,7 +774,7 @@ contract YieldVault is ERC4626, ERC20Permit, Ownable, Shutdownable, UUPSUpgradea
                         Internal view functions
     /////////////////////////////////////////////////////////////*/
 
-    function _assetsInVault() internal view returns (uint256) {
+    function _assetsInVault() internal view virtual returns (uint256) {
         return IERC20(asset()).balanceOf(address(this));
     }
 
