@@ -53,13 +53,20 @@ contract YieldVaultFactory is Ownable2Step {
     error ImplementationIsNotContract();
 
     /**
-     * @notice Constructor sets the YieldVault implementation address and initial owner
+     * @notice Constructor sets implementations and initial owner
      * @param vaultImplementation_ Address of the YieldVault implementation contract (for proxy deployments)
+     * @param whitelistedVaultImplementation_ Address of the Whitelisted YieldVault implementation (optional: can be zero)
      * @param owner_ Address of the initial owner
      */
-    constructor(address vaultImplementation_, address owner_) Ownable(owner_) {
+    constructor(address vaultImplementation_, address whitelistedVaultImplementation_, address owner_) Ownable(owner_) {
         if (vaultImplementation_ == address(0)) revert AddressIsNull();
+        if (vaultImplementation_.code.length == 0) revert ImplementationIsNotContract();
         vaultImplementation = vaultImplementation_;
+        
+        if (whitelistedVaultImplementation_ != address(0)) {
+            if (whitelistedVaultImplementation_.code.length == 0) revert ImplementationIsNotContract();
+            whitelistedVaultImplementation = whitelistedVaultImplementation_;
+        }
     }
 
     /**
