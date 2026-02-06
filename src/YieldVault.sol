@@ -41,6 +41,7 @@ contract YieldVault is ERC4626, ERC20Permit, Ownable, Shutdownable, UUPSUpgradea
     error LossTooHigh();
     error ProfitAndLossCannotBeReportedTogether();
     error RemoveFromListFailed();
+    error RepayAmountExceedsDebt(uint256 actual, uint256 expected);
     error StrategyIsActive();
     error StrategyIsNotActive();
     error TotalDebtShouldBeZero();
@@ -75,7 +76,7 @@ contract YieldVault is ERC4626, ERC20Permit, Ownable, Shutdownable, UUPSUpgradea
     event KeeperRemoved(address indexed keeper);
     event MaintainerAdded(address indexed maintainer);
     event MaintainerRemoved(address indexed maintainer);
-
+    event StrategyDebtRepaid(address indexed strategy, uint256 amount);
     event Swept(address indexed token, address indexed to, uint256 amount);
 
     /*/////////////////////////////////////////////////////////////
@@ -138,7 +139,21 @@ contract YieldVault is ERC4626, ERC20Permit, Ownable, Shutdownable, UUPSUpgradea
     /// @param symbol_ symbol for vault shares.
     /// @param asset_ Collateral asset address.
     /// @param owner_ Owner/governor address.
-    function initialize(string memory name_, string memory symbol_, address asset_, address owner_) public initializer {
+    function initialize(
+        string memory name_,
+        string memory symbol_,
+        address asset_,
+        address owner_
+    ) public virtual initializer {
+        _initializeYieldVault(name_, symbol_, asset_, owner_);
+    }
+
+    function _initializeYieldVault(
+        string memory name_,
+        string memory symbol_,
+        address asset_,
+        address owner_
+    ) internal onlyInitializing {
         if (asset_ == address(0)) revert AddressIsNull();
         __ERC20_init(name_, symbol_);
         __ERC4626_init(IERC20(asset_));
@@ -173,6 +188,13 @@ contract YieldVault is ERC4626, ERC20Permit, Ownable, Shutdownable, UUPSUpgradea
                             Getters
     /////////////////////////////////////////////////////////////*/
 
+    /// @notice Returns the current credit line available to a strategy.
+    /// @param strategy_ Strategy address.
+    function creditLimit(address strategy_) external view returns (uint256) {
+        VaultStorage storage $ = _getVaultStorage();
+        return _availableCreditLimit($._strategyConfig[strategy_], $._totalDebtRatio, $._totalDebt);
+    }
+
     function decimals() public view override(ERC20, ERC4626) returns (uint8) {
         return ERC4626.decimals();
     }
@@ -189,7 +211,7 @@ contract YieldVault is ERC4626, ERC20Permit, Ownable, Shutdownable, UUPSUpgradea
         return _getVaultStorage()._strategyConfig[strategy_];
     }
 
-    function getWithdrawQueue() external view returns (address[] memory) {
+    function getWithdrawQueue() public view returns (address[] memory) {
         return _getVaultStorage()._withdrawQueue;
     }
 
@@ -222,7 +244,7 @@ contract YieldVault is ERC4626, ERC20Permit, Ownable, Shutdownable, UUPSUpgradea
         return convertToAssets(1e18);
     }
 
-    function totalAssets() public view override returns (uint256) {
+    function totalAssets() public view virtual override returns (uint256) {
         VaultStorage storage $ = _getVaultStorage();
         return $._totalDebt + super.totalAssets();
     }
@@ -231,7 +253,7 @@ contract YieldVault is ERC4626, ERC20Permit, Ownable, Shutdownable, UUPSUpgradea
         return _getVaultStorage()._totalDebt;
     }
 
-    function totalDebtOf(address strategy_) external view returns (uint256) {
+    function totalDebtOf(address strategy_) public view returns (uint256) {
         return _getVaultStorage()._strategyConfig[strategy_].totalDebt;
     }
 
@@ -375,6 +397,15 @@ contract YieldVault is ERC4626, ERC20Permit, Ownable, Shutdownable, UUPSUpgradea
             _reportLoss($, msg.sender, loss_);
             emit LossReported(msg.sender, loss_);
         }
+    }
+
+    /// @notice onlyStrategy:: Repay debt by transferring assets back to the vault.
+    /// @param amount_ Amount of assets to repay.
+    function repayDebt(uint256 amount_) external {
+        if (!_getVaultStorage()._strategyConfig[msg.sender].active) revert StrategyIsNotActive();
+        _reduceStrategyDebt(msg.sender, amount_);
+        IERC20(asset()).safeTransferFrom(msg.sender, address(this), amount_);
+        emit StrategyDebtRepaid(msg.sender, amount_);
     }
 
     /*/////////////////////////////////////////////////////////////
@@ -668,37 +699,31 @@ contract YieldVault is ERC4626, ERC20Permit, Ownable, Shutdownable, UUPSUpgradea
         VaultStorage storage $ = _getVaultStorage();
         // Withdraw assets from queue
         IERC20 _asset = IERC20(asset());
-        uint256 _debt;
-        uint256 _balanceBefore;
-        uint256 _assetsWithdrawn;
         uint256 _totalAssetsWithdrawn;
         address[] memory _withdrawQueue = $._withdrawQueue;
         uint256 _len = _withdrawQueue.length;
         for (uint256 i; i < _len; i++) {
             uint256 _assetsNeeded = assets_ - _totalAssetsWithdrawn;
             address _currentStrategy = _withdrawQueue[i];
-            _debt = $._strategyConfig[_currentStrategy].totalDebt;
-            if (_debt == 0) {
+            uint256 _debt = $._strategyConfig[_currentStrategy].totalDebt;
+            if (_debt == 0) continue;
+
+            // Should not withdraw more than current debt of strategy.
+            _assetsNeeded = Math.min(_assetsNeeded, _debt);
+            uint256 _balanceBefore = _asset.balanceOf(address(this));
+            try IStrategy(_currentStrategy).withdraw(_assetsNeeded) {
+                uint256 _assetsWithdrawn = _asset.balanceOf(address(this)) - _balanceBefore;
+
+                // Reduce debt by min(currentDebt, amount received)
+                uint256 _debtToReduce = Math.min(_debt, _assetsWithdrawn);
+                // update strategy debt and global debt
+                $._strategyConfig[_currentStrategy].totalDebt -= _debtToReduce;
+                $._totalDebt -= _debtToReduce;
+
+                _totalAssetsWithdrawn += _assetsWithdrawn;
+            } catch {
                 continue;
             }
-            if (_assetsNeeded > _debt) {
-                // Should not withdraw more than current debt of strategy.
-                _assetsNeeded = _debt;
-            }
-            _balanceBefore = _asset.balanceOf(address(this));
-            // solhint-disable no-empty-blocks
-            try IStrategy(_currentStrategy).withdraw(_assetsNeeded) {} catch {
-                continue;
-            }
-            _assetsWithdrawn = _asset.balanceOf(address(this)) - _balanceBefore;
-
-            // To be on safe side, take a min of strategy debt and withdrawn.
-            uint256 _debtToReduce = Math.min(_debt, _assetsWithdrawn);
-            // update strategy debt and global debt
-            $._strategyConfig[_currentStrategy].totalDebt -= _debtToReduce;
-            $._totalDebt -= _debtToReduce;
-
-            _totalAssetsWithdrawn += _assetsWithdrawn;
 
             if (_totalAssetsWithdrawn >= assets_) {
                 // withdraw done
@@ -706,6 +731,21 @@ contract YieldVault is ERC4626, ERC20Permit, Ownable, Shutdownable, UUPSUpgradea
             }
         }
         return _totalAssetsWithdrawn;
+    }
+
+    /**
+     * @dev Reduce a strategy's debt accounting by up to `amount_`.
+     * Uses `min(totalDebt, amount_)` to avoid underflow and future proof.
+     */
+    function _reduceStrategyDebt(address strategy_, uint256 amount_) internal {
+        VaultStorage storage $ = _getVaultStorage();
+        StrategyConfig storage _config = $._strategyConfig[strategy_];
+
+        if (amount_ > _config.totalDebt) revert RepayAmountExceedsDebt(amount_, _config.totalDebt);
+        if (amount_ > 0) {
+            _config.totalDebt -= amount_;
+            $._totalDebt -= amount_;
+        }
     }
 
     /**
@@ -728,7 +768,7 @@ contract YieldVault is ERC4626, ERC20Permit, Ownable, Shutdownable, UUPSUpgradea
                         Internal view functions
     /////////////////////////////////////////////////////////////*/
 
-    function _assetsInVault() internal view returns (uint256) {
+    function _assetsInVault() internal view virtual returns (uint256) {
         return IERC20(asset()).balanceOf(address(this));
     }
 

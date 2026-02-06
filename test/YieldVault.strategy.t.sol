@@ -220,6 +220,51 @@ contract YieldVault_Strategy_Test is YieldVaultTestBase {
         vm.stopPrank();
     }
 
+    function test_repayDebt_success() public {
+        vault.addStrategy(strategy, debtRatio);
+        uint256 _assets = 100 * assetUnit;
+        _deposit(vault, alice, _assets);
+        vm.prank(strategy);
+        vault.reportEarning(0, 0, 0); // deploy fund in strategy
+
+        YieldVault.StrategyConfig memory _configBefore = vault.getStrategyConfig(strategy);
+        uint256 _totalDebtBefore = vault.totalDebt();
+
+        uint256 _repayAmount = 10 * assetUnit;
+
+        vm.startPrank(strategy);
+        asset.approve(address(vault), _repayAmount);
+        vault.repayDebt(_repayAmount);
+        vm.stopPrank();
+
+        YieldVault.StrategyConfig memory _configAfter = vault.getStrategyConfig(strategy);
+        assertEq(_configAfter.totalDebt, _configBefore.totalDebt - _repayAmount);
+        assertEq(vault.totalDebt(), _totalDebtBefore - _repayAmount);
+    }
+
+    function test_repayDebt_revertWhen_amountExceedsDebt() public {
+        vault.addStrategy(strategy, debtRatio);
+        uint256 _assets = 100 * assetUnit;
+        _deposit(vault, alice, _assets);
+        vm.prank(strategy);
+        vault.reportEarning(0, 0, 0); // deploy fund in strategy
+
+        uint256 _debt = vault.getStrategyConfig(strategy).totalDebt;
+        uint256 _repayAmount = _debt + 1;
+
+        vm.startPrank(strategy);
+        asset.approve(address(vault), _repayAmount);
+        vm.expectRevert(abi.encodeWithSelector(YieldVault.RepayAmountExceedsDebt.selector, _repayAmount, _debt));
+        vault.repayDebt(_repayAmount);
+        vm.stopPrank();
+    }
+
+    function test_repayDebt_revertWhen_strategyIsNotActive() public {
+        vm.expectRevert(YieldVault.StrategyIsNotActive.selector);
+        vm.prank(strategy);
+        vault.repayDebt(1);
+    }
+
     function test_reportLoss() public {
         vault.addStrategy(strategy, debtRatio);
         _deposit(vault, alice, 100 * assetUnit);
