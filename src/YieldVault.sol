@@ -673,8 +673,11 @@ contract YieldVault is ERC4626, ERC20Permit, Ownable, Shutdownable, UUPSUpgradea
         _config.totalDebt -= loss_;
         $._totalDebt -= loss_;
 
-        // calculate change in debtRatio
-        uint256 _deltaDebtRatio = Math.min((loss_ * MAX_BPS) / totalAssets(), _config.debtRatio);
+        // calculate change in debtRatio; a loss that wipes out all assets drops the full ratio
+        uint256 _totalAssets = totalAssets();
+        uint256 _deltaDebtRatio = _totalAssets > 0
+            ? Math.min((loss_ * MAX_BPS) / _totalAssets, _config.debtRatio)
+            : _config.debtRatio;
         // decrease debtRatio for strategy and vault aka global
         _config.debtRatio -= _deltaDebtRatio;
         $._totalDebtRatio -= _deltaDebtRatio;
