@@ -81,6 +81,27 @@ contract YieldVault_Strategy_Test is YieldVaultTestBase {
         assertEq(vault.totalDebtRatio(), _totalDebtRatioBefore - _changeInDebtRatio);
     }
 
+    function test_reportEarning_fullLoss() public {
+        vault.addStrategy(strategy, Constants.MAX_BPS);
+        _deposit(vault, alice, 100 * assetUnit);
+        vm.prank(strategy);
+        vault.reportEarning(0, 0, 0); // deploy all funds in strategy
+        assertEq(vault.totalAssets(), vault.totalDebt()); // no idle funds in vault
+
+        // strategy loses everything, so loss == totalAssets
+        uint256 _lossAmount = vault.getStrategyConfig(strategy).totalDebt;
+        vm.prank(strategy);
+        vault.reportEarning(0, _lossAmount, 0);
+
+        YieldVault.StrategyConfig memory _configAfter = vault.getStrategyConfig(strategy);
+        assertEq(_configAfter.totalLoss, _lossAmount);
+        assertEq(_configAfter.totalDebt, 0);
+        assertEq(_configAfter.debtRatio, 0);
+        assertEq(vault.totalDebt(), 0);
+        assertEq(vault.totalDebtRatio(), 0);
+        assertEq(vault.totalAssets(), 0);
+    }
+
     function test_reportEarning_payback() public {
         vault.addStrategy(strategy, debtRatio);
         uint256 _assets = 100 * assetUnit;
@@ -288,6 +309,27 @@ contract YieldVault_Strategy_Test is YieldVaultTestBase {
         uint256 _changeInDebtRatio = (_lossAmount * Constants.MAX_BPS) / vault.totalAssets();
         assertEq(_configAfter.debtRatio, _configBefore.debtRatio - _changeInDebtRatio);
         assertEq(vault.totalDebtRatio(), _totalDebtRatioBefore - _changeInDebtRatio);
+    }
+
+    function test_reportLoss_fullLoss() public {
+        vault.addStrategy(strategy, Constants.MAX_BPS);
+        _deposit(vault, alice, 100 * assetUnit);
+        vm.prank(strategy);
+        vault.reportEarning(0, 0, 0); // deploy all funds in strategy
+        assertEq(vault.totalAssets(), vault.totalDebt()); // no idle funds in vault
+
+        // strategy loses everything, so loss == totalAssets
+        uint256 _lossAmount = vault.getStrategyConfig(strategy).totalDebt;
+        vm.prank(strategy);
+        vault.reportLoss(_lossAmount);
+
+        YieldVault.StrategyConfig memory _configAfter = vault.getStrategyConfig(strategy);
+        assertEq(_configAfter.totalLoss, _lossAmount);
+        assertEq(_configAfter.totalDebt, 0);
+        assertEq(_configAfter.debtRatio, 0);
+        assertEq(vault.totalDebt(), 0);
+        assertEq(vault.totalDebtRatio(), 0);
+        assertEq(vault.totalAssets(), 0);
     }
 
     function test_reportLoss_zeroAmount() public {
