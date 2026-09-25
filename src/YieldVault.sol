@@ -343,7 +343,6 @@ contract YieldVault is ERC4626, ERC20Permit, Ownable, Shutdownable, UUPSUpgradea
 
         if (!_config.active) revert StrategyIsNotActive();
         if (profit_ > 0 && loss_ > 0) revert ProfitAndLossCannotBeReportedTogether();
-        if (IERC20(asset()).balanceOf(_strategy) < (profit_ + payback_)) revert InsufficientBalance();
 
         // handle performance fee
         if (profit_ > 0) {
@@ -376,6 +375,11 @@ contract YieldVault is ERC4626, ERC20Permit, Ownable, Shutdownable, UUPSUpgradea
             _config.totalDebt += _creditLine;
             $._totalDebt += _creditLine;
         }
+
+        // Credit line nets against reported profit + payback, so the strategy only needs to hold the difference.
+        uint256 _grossRequired = profit_ + payback_;
+        uint256 _netRequired = _grossRequired > _creditLine ? _grossRequired - _creditLine : 0;
+        if (IERC20(asset()).balanceOf(_strategy) < _netRequired) revert InsufficientBalance();
 
         uint256 _totalPayback = profit_ + _actualPayback;
         // After payback, if strategy has credit line available then send more fund to strategy
