@@ -4,6 +4,7 @@ pragma solidity 0.8.30;
 import {ERC1967Proxy} from "@openzeppelin/contracts/proxy/ERC1967/ERC1967Proxy.sol";
 import {Ownable2Step} from "@openzeppelin/contracts/access/Ownable2Step.sol";
 import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
+import {IYieldVault} from "./interfaces/IYieldVault.sol";
 
 /**
  * @title YieldVaultFactory
@@ -11,6 +12,9 @@ import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
  * @dev Owner can update the implementation address for proxy deployments
  */
 contract YieldVaultFactory is Ownable2Step {
+    bytes32 public constant YIELD_VAULT = keccak256("YieldVault");
+    bytes32 public constant WHITELISTED_YIELD_VAULT = keccak256("WhitelistedYieldVault");
+
     /// @notice Address of the YieldVault implementation contract (for proxy deployments)
     address public vaultImplementation;
 
@@ -51,6 +55,7 @@ contract YieldVaultFactory is Ownable2Step {
 
     error AddressIsNull();
     error ImplementationIsNotContract();
+    error ImplementationTypeMismatch();
 
     /**
      * @notice Constructor sets implementations and initial owner
@@ -59,14 +64,17 @@ contract YieldVaultFactory is Ownable2Step {
      * @param owner_ Address of the initial owner
      */
     constructor(address vaultImplementation_, address whitelistedVaultImplementation_, address owner_) Ownable(owner_) {
-        if (vaultImplementation_ == address(0)) revert AddressIsNull();
-        if (vaultImplementation_.code.length == 0) revert ImplementationIsNotContract();
+        _validateImplementation(vaultImplementation_, YIELD_VAULT);
         vaultImplementation = vaultImplementation_;
-        
+
         if (whitelistedVaultImplementation_ != address(0)) {
-            if (whitelistedVaultImplementation_.code.length == 0) revert ImplementationIsNotContract();
+            _validateImplementation(whitelistedVaultImplementation_, WHITELISTED_YIELD_VAULT);
             whitelistedVaultImplementation = whitelistedVaultImplementation_;
         }
+    }
+
+    function version() external pure returns (string memory) {
+        return "1.0.0";
     }
 
     /**
@@ -75,8 +83,7 @@ contract YieldVaultFactory is Ownable2Step {
      * @param newImplementation_ Address of the new YieldVault implementation contract
      */
     function updateImplementation(address newImplementation_) external onlyOwner {
-        if (newImplementation_ == address(0)) revert AddressIsNull();
-        if (newImplementation_.code.length == 0) revert ImplementationIsNotContract();
+        _validateImplementation(newImplementation_, YIELD_VAULT);
         address oldImplementation = vaultImplementation;
         vaultImplementation = newImplementation_;
         emit ImplementationUpdated(oldImplementation, newImplementation_);
@@ -88,8 +95,7 @@ contract YieldVaultFactory is Ownable2Step {
      * @param newImplementation_ Address of the new WhitelistedYieldVault implementation contract
      */
     function updateWhitelistedImplementation(address newImplementation_) external onlyOwner {
-        if (newImplementation_ == address(0)) revert AddressIsNull();
-        if (newImplementation_.code.length == 0) revert ImplementationIsNotContract();
+        _validateImplementation(newImplementation_, WHITELISTED_YIELD_VAULT);
         address oldImplementation = whitelistedVaultImplementation;
         whitelistedVaultImplementation = newImplementation_;
         emit WhitelistedImplementationUpdated(oldImplementation, newImplementation_);
@@ -129,6 +135,7 @@ contract YieldVaultFactory is Ownable2Step {
         address asset_,
         address owner_
     ) public onlyOwner returns (address _vault) {
+        if (whitelistedVaultImplementation == address(0)) revert AddressIsNull();
         _vault = _deployVault(whitelistedVaultImplementation, name_, symbol_, asset_, owner_);
         emit WhitelistedVaultCreated(_vault, name_, symbol_, asset_, owner_);
 
@@ -153,5 +160,16 @@ contract YieldVaultFactory is Ownable2Step {
         );
         ERC1967Proxy proxy = new ERC1967Proxy(implementation, initData);
         _vault = address(proxy);
+    }
+
+    /// @dev Reverts unless `implementation_` is a contract reporting `expectedType_` from `vaultType()`.
+    function _validateImplementation(address implementation_, bytes32 expectedType_) internal view {
+        if (implementation_ == address(0)) revert AddressIsNull();
+        if (implementation_.code.length == 0) revert ImplementationIsNotContract();
+        try IYieldVault(implementation_).vaultType() returns (bytes32 _vaultType) {
+            if (_vaultType != expectedType_) revert ImplementationTypeMismatch();
+        } catch {
+            revert ImplementationTypeMismatch();
+        }
     }
 }
