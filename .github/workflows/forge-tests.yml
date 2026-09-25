@@ -3,6 +3,11 @@ name: Forge Tests
 on:
   pull_request:
     paths:
+      - "src/**"
+      - "test/**"
+      - "lib/**"
+      - "foundry.toml"
+      - "remappings.txt"
       - ".github/workflows/forge-tests.yml"
 
 jobs:

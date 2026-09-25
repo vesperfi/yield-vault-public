@@ -12,6 +12,7 @@ import {MockERC20} from "test/mocks/MockERC20.sol";
 contract YieldVaultFactoryTest is Test {
     YieldVaultFactory factory;
     YieldVault implementation;
+    WhitelistedYieldVault whitelistedImplementation;
     MockERC20 asset;
 
     address owner = makeAddr("owner");
@@ -25,10 +26,11 @@ contract YieldVaultFactoryTest is Test {
     function setUp() public {
         // Deploy implementation
         implementation = new YieldVault();
+        whitelistedImplementation = new WhitelistedYieldVault();
 
         // Deploy factory with owner
         vm.prank(owner);
-        factory = new YieldVaultFactory(address(implementation), owner);
+        factory = new YieldVaultFactory(address(implementation), address(whitelistedImplementation), owner);
 
         // Deploy mock asset
         asset = new MockERC20();

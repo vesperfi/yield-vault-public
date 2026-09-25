@@ -27,3 +27,6 @@ typechain-types
 
 # Deployment
 **/deployments/localhost/*
+
+# .claude
+.claude/settings.local.json

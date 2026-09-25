@@ -1,0 +1,23 @@
+{
+  "network": "hemi",
+  "chainId": 43111,
+  "releasedAt": "2025-12-01T14:54:47.000Z",
+  "factory": {
+    "address": "0x5132113A20254d0e064930E7c975698a4FceDc5D",
+    "version": null,
+    "deployer": "0xd30D9A2dF09BA93CB1C68cC179b1B9B5f03AE431",
+    "block": 3227848,
+    "tx": "0x9341cc15aa62ece4a69d4485cbc63c314801e5a9796446a8dfbbddae15b21780"
+  },
+  "vaultImpls": {
+    "vault": {
+      "address": "0x46db7ee9b344A388f9da53CFddc7Fc57ae5efbAa",
+      "version": "1.0.0",
+      "deployer": "0xd30D9A2dF09BA93CB1C68cC179b1B9B5f03AE431",
+      "block": 4557831,
+      "tx": "0x0d9ac80d6e0a7fa5ada9133abf17d672652be1215a3d221b09dd5671dffd067a"
+    },
+    "whitelisted": null
+  },
+  "vaults": []
+}
