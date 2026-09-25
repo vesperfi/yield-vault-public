@@ -22,6 +22,7 @@ contract YieldVault is ERC4626, ERC20Permit, Ownable, Shutdownable, UUPSUpgradea
     using EnumerableSet for EnumerableSet.AddressSet;
 
     uint256 internal constant MAX_BPS = 10_000;
+    uint256 internal constant MAX_PERFORMANCE_FEE = 2_000; // 20%
     uint256 internal constant ONE_YEAR = 365.25 days;
 
     error AddInListFailed();
@@ -512,11 +513,11 @@ contract YieldVault is ERC4626, ERC20Permit, Ownable, Shutdownable, UUPSUpgradea
 
     /**
      * @notice OnlyOwner:: Update performance fee for this vault
-     * @dev Format: 1500 = 15% fee, 100 = 1%
+     * @dev Format: 1500 = 15% fee, 100 = 1%. Capped at MAX_PERFORMANCE_FEE (20%).
      * @param newPerformanceFee_ new performance fee
      */
     function updatePerformanceFee(uint256 newPerformanceFee_) external onlyOwner {
-        if (newPerformanceFee_ > MAX_BPS) revert InputIsHigherThanMaxLimit();
+        if (newPerformanceFee_ > MAX_PERFORMANCE_FEE) revert InputIsHigherThanMaxLimit();
 
         VaultStorage storage $ = _getVaultStorage();
         emit UpdatedPerformanceFee($._performanceFee, newPerformanceFee_);

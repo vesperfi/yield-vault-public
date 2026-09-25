@@ -152,8 +152,8 @@ contract YieldVault_Owner_Test is YieldVaultTestBase {
     function test_updatePerformanceFee() public {
         // default value is 0
         assertEq(vault.performanceFee(), 0);
-        vault.updatePerformanceFee(4_000);
-        assertEq(vault.performanceFee(), 4_000);
+        vault.updatePerformanceFee(2_000); // max allowed
+        assertEq(vault.performanceFee(), 2_000);
     }
 
     function test_updatePerformanceFee_revertWhen_callerItNotOwner() public {
@@ -163,9 +163,9 @@ contract YieldVault_Owner_Test is YieldVaultTestBase {
     }
 
     function test_updatePerformanceFee_revertWhen_inputIsHigherThanMaxLimit() public {
-        // 10_000 is max allowed
+        // 2_000 (20%) is max allowed
         vm.expectRevert(YieldVault.InputIsHigherThanMaxLimit.selector);
-        vault.updatePerformanceFee(11_000);
+        vault.updatePerformanceFee(2_001);
     }
 
     function test_updateMinimumDepositLimit() public {
