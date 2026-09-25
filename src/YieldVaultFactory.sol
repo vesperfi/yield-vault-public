@@ -74,7 +74,7 @@ contract YieldVaultFactory is Ownable2Step {
     }
 
     function version() external pure returns (string memory) {
-        return "1.0.0";
+        return "1.3.0";
     }
 
     /**
