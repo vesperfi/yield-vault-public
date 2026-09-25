@@ -3,6 +3,7 @@
 pragma solidity 0.8.30;
 
 import {OwnableUpgradeable as Ownable} from "@openzeppelin/contracts-upgradeable/access/OwnableUpgradeable.sol";
+import {UUPSUpgradeable} from "@openzeppelin/contracts-upgradeable/proxy/utils/UUPSUpgradeable.sol";
 import {ERC1967Proxy} from "@openzeppelin/contracts/proxy/ERC1967/ERC1967Proxy.sol";
 import {YieldVault} from "src/YieldVault.sol";
 
@@ -80,7 +81,7 @@ contract YieldVault_Proxy_Test is YieldVaultTestBase {
         bytes memory initData = abi.encodeWithSelector(YieldVaultV6_1.initializeV6_1.selector, 1);
 
         // Note calling directly on implementation and not through proxy
-        vm.expectRevert("UUPSUnauthorizedCallContext()");
+        vm.expectRevert(UUPSUpgradeable.UUPSUnauthorizedCallContext.selector);
         vault.upgradeToAndCall(address(newImplementation), initData);
     }
 }
