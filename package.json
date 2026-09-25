@@ -1,6 +1,17 @@
 {
   "name": "yield-vault",
   "version": "1.0.0",
+  "scripts": {
+    "deploy:ethereum": "hardhat deploy --network ethereum",
+    "deploy:hemi": "hardhat deploy --network hemi",
+    "create-vaults:ethereum": "hardhat deploy --tags Vaults --network ethereum",
+    "create-vaults:hemi": "hardhat deploy --tags Vaults --network hemi",
+    "create-whitelisted-vaults:ethereum": "hardhat deploy --tags WhitelistedVaults --network ethereum",
+    "create-whitelisted-vaults:hemi": "hardhat deploy --tags WhitelistedVaults --network hemi",
+    "release:ethereum": "hardhat create-release --network ethereum",
+    "release:hemi": "hardhat create-release --network hemi",
+    "verify": "hardhat etherscan-verify --sleep"
+  },
   "devDependencies": {
     "@nomicfoundation/hardhat-foundry": "^1.2.0",
     "@nomicfoundation/hardhat-toolbox": "^6.1.0",

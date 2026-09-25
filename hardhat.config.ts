@@ -3,6 +3,8 @@ import '@nomicfoundation/hardhat-toolbox';
 import '@nomicfoundation/hardhat-foundry';
 import 'hardhat-deploy';
 import 'dotenv/config';
+import './tasks/create-release';
+import './tasks/verify-vaults';
 
 const localhost = process.env.FORK_NODE_URL || 'http://localhost:8545';
 
@@ -77,7 +79,7 @@ const config: HardhatUserConfig = {
   },
 
   blockscout: {
-    enabled: true,
+    enabled: false,
     customChains: [
       {
         network: 'hemi',
@@ -99,7 +101,7 @@ const config: HardhatUserConfig = {
   },
 
   etherscan: {
-    enabled: false,
+    enabled: true,
     apiKey: process.env.ETHERSCAN_API_KEY,
   },
 

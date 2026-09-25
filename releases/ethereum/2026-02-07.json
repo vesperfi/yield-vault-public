@@ -1,0 +1,173 @@
+{
+  "network": "ethereum",
+  "chainId": 1,
+  "releasedAt": "2026-02-07T12:31:59.000Z",
+  "factory": {
+    "address": "0x8D15A9220b1658C11D6D6E2e667B43bf73794d73",
+    "version": null,
+    "deployer": "0xdf826ff6518e609E4cEE86299d40611C148099d5",
+    "block": 24404962,
+    "tx": "0x8dacf6acac5fc4505d364d5b9a4f6c095eef09aba068d919888b1ecf8fe0f3fa"
+  },
+  "vaultImpls": {
+    "vault": {
+      "address": "0xFa391eb336aA3094e701E7bDb1ED0cd96AE0fC54",
+      "version": "1.0.0",
+      "deployer": "0xdf826ff6518e609E4cEE86299d40611C148099d5",
+      "block": 24404961,
+      "tx": "0x23e81be88b2968e3df2a6eb7a0a33f46cef3e3ca67143588d891852a34d33fe3"
+    },
+    "whitelisted": {
+      "address": "0xf98F32D76d206ab4971be058Ef9A38CA4C21c514",
+      "version": "1.0.0",
+      "deployer": "0xdf826ff6518e609E4cEE86299d40611C148099d5",
+      "block": 24404951,
+      "tx": "0x9718a94adb7638fd4f4cf2ffe0c7c86f4448031a73f07f55d4c424b56106f73a"
+    }
+  },
+  "vaults": [
+    {
+      "type": "Vault",
+      "address": "0x061228819741d96B1407Cb8253Cb6c6c58Df90ab",
+      "name": "Vetro Vault USDC",
+      "symbol": "vvUSDC",
+      "asset": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+      "owner": "0xdf826ff6518e609E4cEE86299d40611C148099d5",
+      "version": "1.0.0",
+      "block": 24405002,
+      "tx": "0xc33cf662d2eff7864e141387b60e0367ee48f593bfc9c106c4b019a6d8dd01da"
+    },
+    {
+      "type": "WhitelistedVault",
+      "address": "0x8C78D34176C971114151a9d5Dd2DBad1e6F30811",
+      "name": "vvUSDC",
+      "symbol": "Vetro Vault USDC",
+      "asset": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+      "owner": "0xdf826ff6518e609E4cEE86299d40611C148099d5",
+      "version": "1.0.0",
+      "block": 24405008,
+      "tx": "0x12d008bef400b43888930370222eb43bafeb524783c74f5467cb9e270d2dd716"
+    },
+    {
+      "type": "WhitelistedVault",
+      "address": "0x3D58BcCFDb150ad4689b04b9Dfdfb149038C1377",
+      "name": "vvUSDT",
+      "symbol": "Vetro Vault USDT",
+      "asset": "0xdAC17F958D2ee523a2206206994597C13D831ec7",
+      "owner": "0xdf826ff6518e609E4cEE86299d40611C148099d5",
+      "version": "1.0.0",
+      "block": 24405040,
+      "tx": "0xce9424ffe0e38b0e26d5300360c8fd3aa49e7aa9f36bc2d484215c9c1a46be43"
+    },
+    {
+      "type": "WhitelistedVault",
+      "address": "0x6d134cAAD0CA29Cd6ea145f6C0DC766076690547",
+      "name": "Vetro Vault USDT",
+      "symbol": "vvUSDT",
+      "asset": "0xdAC17F958D2ee523a2206206994597C13D831ec7",
+      "owner": "0x6649Ddb5c7e52348b73c8bBdD2A1cbA630b7AaEA",
+      "version": "1.0.0",
+      "block": 24662995,
+      "tx": "0x5b7f8e12945ac40a8a8eebb79df4da31eb57c701796e20fc72389beb99bc6de5"
+    },
+    {
+      "type": "WhitelistedVault",
+      "address": "0xe3DA4B83C9dd4c4D185ecE42077462b3F35c454a",
+      "name": "Vetro Vault USDC",
+      "symbol": "vvUSDC",
+      "asset": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+      "owner": "0x6649Ddb5c7e52348b73c8bBdD2A1cbA630b7AaEA",
+      "version": "1.0.0",
+      "block": 24663689,
+      "tx": "0x00baafe6c4efc2c2466f9cc733136ae6dceed00442586b28ca39ca2e98bc8d76"
+    },
+    {
+      "type": "WhitelistedVault",
+      "address": "0x30c410D92e54B2b492D725D6CEBed98891817C91",
+      "name": "Vetro Vault WBTC",
+      "symbol": "vvWBTC",
+      "asset": "0x2260FAC5E5542a773Aa44fBCfeDf7C193bc2C599",
+      "owner": "0x6649Ddb5c7e52348b73c8bBdD2A1cbA630b7AaEA",
+      "version": "1.0.0",
+      "block": 24926129,
+      "tx": "0x22db4e418c350c1d21b60210d5a143cdbd8c54605ae012f4a5240da68fee2f78"
+    },
+    {
+      "type": "WhitelistedVault",
+      "address": "0xD954d72D885f8409bCBe3f15ad2fc3EcA4a5Ba33",
+      "name": "Vetro Vault cbBTC",
+      "symbol": "vvcbBTC",
+      "asset": "0xcbB7C0000aB88B473b1f5aFd9ef808440eed33Bf",
+      "owner": "0x6649Ddb5c7e52348b73c8bBdD2A1cbA630b7AaEA",
+      "version": "1.0.0",
+      "block": 24926144,
+      "tx": "0x03341567e81955300af135667db2766dd6b38d6644e58bd0b79d5f0233f5c778"
+    },
+    {
+      "type": "WhitelistedVault",
+      "address": "0x54b8a87c9f85Dd2515CaAE1fad2dd85199900076",
+      "name": "Vetro Vault hemiBTC",
+      "symbol": "vvhemiBTC",
+      "asset": "0x06ea695B91700071B161A434fED42D1DcbAD9f00",
+      "owner": "0x6649Ddb5c7e52348b73c8bBdD2A1cbA630b7AaEA",
+      "version": "1.0.0",
+      "block": 24926222,
+      "tx": "0x3b0b40fdd422ab7ecbd0fa07bd50583e05f6fcaaf9a000aaa5019ba9489d6cac"
+    },
+    {
+      "type": "Vault",
+      "address": "0x0BBb87b65BD3415187c74C6173E1E048204e0b9F",
+      "name": "Vesper Vault hemiBTC",
+      "symbol": "vvhemiBTC",
+      "asset": "0x06ea695B91700071B161A434fED42D1DcbAD9f00",
+      "owner": "0xdf826ff6518e609E4cEE86299d40611C148099d5",
+      "version": "1.0.0",
+      "block": 25038329,
+      "tx": "0xf484f4fdf1c60cf15df2c178a5829315609dd5886e45cf5682a8e711645c8683"
+    },
+    {
+      "type": "WhitelistedVault",
+      "address": "0x7e81A87A4202Cdbe2836D17399c3211faa8F20d0",
+      "name": "Vetro Vault hemiBTC",
+      "symbol": "vvhemiBTC",
+      "asset": "0x06ea695B91700071B161A434fED42D1DcbAD9f00",
+      "owner": "0x6649Ddb5c7e52348b73c8bBdD2A1cbA630b7AaEA",
+      "version": "1.0.0",
+      "block": 25195894,
+      "tx": "0x3f0848cddd95cb7b9ba7acff6504e1a0d54ec44a6baf723cb332e509f42cd67b"
+    },
+    {
+      "type": "WhitelistedVault",
+      "address": "0x3aEd4dd0b5ba616156Fa352274670c18D2Ec2A81",
+      "name": "Vesper Whitelisted Vault USDC",
+      "symbol": "vwvUSDC",
+      "asset": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+      "owner": "0x9520b477Aa81180E6DdC006Fc09Fb6d3eb4e807A",
+      "version": "1.0.0",
+      "block": 25237915,
+      "tx": "0x944a9d4ba23414daf2e4f4e8f2bd48a35abdd1de5080bbbb3b41c2e6cf06fcdc"
+    },
+    {
+      "type": "WhitelistedVault",
+      "address": "0xBd44B65cE2b7c736724E0AE7e008CE3Fb00697d8",
+      "name": "Vetro Vault frxUSD",
+      "symbol": "vvfrxUSD",
+      "asset": "0xCAcd6fd266aF91b8AeD52aCCc382b4e165586E29",
+      "owner": "0x6649Ddb5c7e52348b73c8bBdD2A1cbA630b7AaEA",
+      "version": "1.0.0",
+      "block": 25373859,
+      "tx": "0xb502f45fdb49d73fdc5ba9c8dbaa4ca750c15034ac5cfcc41ee74b938fa119b7"
+    },
+    {
+      "type": "WhitelistedVault",
+      "address": "0x025a05f1967521806BB4c8a10Ba4b8c00A794F65",
+      "name": "Vesper Whitelisted Vault ETH",
+      "symbol": "vwvETH",
+      "asset": "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
+      "owner": "0x9520b477Aa81180E6DdC006Fc09Fb6d3eb4e807A",
+      "version": "1.0.0",
+      "block": 25474019,
+      "tx": "0x843f1084d9ed9e7b5de2164e010bc40ee2d65b13ae970ac2d694d3e974944cec"
+    }
+  ]
+}
