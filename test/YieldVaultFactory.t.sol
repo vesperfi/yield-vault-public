@@ -96,6 +96,15 @@ contract YieldVaultFactoryTest is Test {
         assertEq(vaultContract.owner(), address(this));
     }
 
+    function test_createWhitelistedVault_revertWhen_implementationNotSet() public {
+        vm.prank(owner);
+        YieldVaultFactory _factory = new YieldVaultFactory(address(implementation), address(0), owner);
+
+        vm.expectRevert(YieldVaultFactory.AddressIsNull.selector);
+        vm.prank(owner);
+        _factory.createWhitelistedVault(VAULT_NAME, VAULT_SYMBOL, address(asset), address(this));
+    }
+
     /*/////////////////////////////////////////////////////////////
                     Update Implementation Tests
     /////////////////////////////////////////////////////////////*/
@@ -120,6 +129,19 @@ contract YieldVaultFactoryTest is Test {
         factory.updateImplementation(address(newImplementation));
     }
 
+    function test_updateImplementation_revertWhen_typeMismatch() public {
+        vm.expectRevert(YieldVaultFactory.ImplementationTypeMismatch.selector);
+        vm.prank(owner);
+        factory.updateImplementation(address(whitelistedImplementation));
+    }
+
+    function test_updateImplementation_revertWhen_vaultTypeIsMissing() public {
+        // a contract without vaultType(), e.g. the asset token
+        vm.expectRevert(YieldVaultFactory.ImplementationTypeMismatch.selector);
+        vm.prank(owner);
+        factory.updateImplementation(address(asset));
+    }
+
     function test_updateWhitelistedImplementation() public {
         WhitelistedYieldVault newImplementation = new WhitelistedYieldVault();
 
@@ -141,5 +163,33 @@ contract YieldVaultFactoryTest is Test {
         vm.expectRevert(abi.encodeWithSelector(Ownable.OwnableUnauthorizedAccount.selector, alice));
         vm.prank(alice);
         factory.updateWhitelistedImplementation(address(newImplementation));
+    }
+
+    function test_updateWhitelistedImplementation_revertWhen_typeMismatch() public {
+        // WhitelistedYieldVault inherits YieldVault, so a plain vault must still be rejected
+        vm.expectRevert(YieldVaultFactory.ImplementationTypeMismatch.selector);
+        vm.prank(owner);
+        factory.updateWhitelistedImplementation(address(implementation));
+    }
+
+    /*/////////////////////////////////////////////////////////////
+                        Constructor Tests
+    /////////////////////////////////////////////////////////////*/
+
+    function test_constructor_revertWhen_vaultImplTypeMismatch() public {
+        vm.expectRevert(YieldVaultFactory.ImplementationTypeMismatch.selector);
+        vm.prank(owner);
+        new YieldVaultFactory(address(whitelistedImplementation), address(whitelistedImplementation), owner);
+    }
+
+    function test_constructor_revertWhen_whitelistedImplTypeMismatch() public {
+        vm.expectRevert(YieldVaultFactory.ImplementationTypeMismatch.selector);
+        vm.prank(owner);
+        new YieldVaultFactory(address(implementation), address(implementation), owner);
+    }
+
+    function test_vaultType_matchesFactoryTypes() public view {
+        assertEq(implementation.vaultType(), factory.YIELD_VAULT());
+        assertEq(whitelistedImplementation.vaultType(), factory.WHITELISTED_YIELD_VAULT());
     }
 }

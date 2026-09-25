@@ -44,6 +44,11 @@ contract WhitelistedYieldVault is YieldVault {
         return _getWhitelistStorage()._whitelisted.contains(account_);
     }
 
+    /// @inheritdoc YieldVault
+    function vaultType() external pure override returns (bytes32) {
+        return keccak256("WhitelistedYieldVault");
+    }
+
     function whitelist() external view returns (address[] memory) {
         return _getWhitelistStorage()._whitelisted.values();
     }

@@ -266,8 +266,13 @@ contract YieldVault is ERC4626, ERC20Permit, Ownable, Shutdownable, UUPSUpgradea
         return _getVaultStorage()._performanceFee;
     }
 
+    /// @notice Identifies the vault variant; the factory checks it when an implementation is set.
+    function vaultType() external pure virtual returns (bytes32) {
+        return keccak256("YieldVault");
+    }
+
     function version() external pure returns (string memory) {
-        return "1.0.0";
+        return "1.3.0";
     }
 
     /// Below functions are added for compatibility with V6 strategies
