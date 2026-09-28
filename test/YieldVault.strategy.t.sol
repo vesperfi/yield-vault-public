@@ -241,6 +241,49 @@ contract YieldVault_Strategy_Test is YieldVaultTestBase {
         vm.stopPrank();
     }
 
+    function test_reportEarning_creditLineCoversProfitRequirement() public {
+        vault.addStrategy(strategy, debtRatio);
+        _deposit(vault, alice, 100 * assetUnit);
+        vm.prank(strategy);
+        vault.reportEarning(0, 0, 0); // deploy fund in strategy
+
+        // Extra deposit grows totalAssets, giving strategy a positive credit line
+        _deposit(vault, alice, 10 * assetUnit);
+        uint256 _creditLine = vault.creditLimit(strategy);
+        assertGt(_creditLine, 0);
+
+        // Profit is less than creditLine: netRequired = 0, strategy needs to hold less than profit
+        uint256 _profit = _creditLine - assetUnit;
+        deal(address(asset), strategy, _profit - assetUnit);
+
+        uint256 _strategyDebtBefore = vault.getStrategyConfig(strategy).totalDebt;
+        vm.prank(strategy);
+        vault.reportEarning(_profit, 0, 0);
+
+        assertEq(vault.getStrategyConfig(strategy).totalProfit, _profit);
+        assertEq(vault.getStrategyConfig(strategy).totalDebt, _strategyDebtBefore + _creditLine);
+    }
+
+    function test_reportEarning_revertWhen_balanceBelowNetRequired() public {
+        vault.addStrategy(strategy, debtRatio);
+        _deposit(vault, alice, 100 * assetUnit);
+        vm.prank(strategy);
+        vault.reportEarning(0, 0, 0); // deploy fund in strategy
+
+        // Extra deposit creates a positive but small credit line
+        _deposit(vault, alice, 10 * assetUnit);
+        uint256 _creditLine = vault.creditLimit(strategy);
+        assertGt(_creditLine, 0);
+
+        // Profit exceeds creditLine: netRequired = profit - creditLine > 0
+        uint256 _profit = _creditLine + 5 * assetUnit;
+        deal(address(asset), strategy, _profit - _creditLine - assetUnit);
+
+        vm.expectRevert(YieldVault.InsufficientBalance.selector);
+        vm.prank(strategy);
+        vault.reportEarning(_profit, 0, 0);
+    }
+
     function test_repayDebt_success() public {
         vault.addStrategy(strategy, debtRatio);
         uint256 _assets = 100 * assetUnit;
