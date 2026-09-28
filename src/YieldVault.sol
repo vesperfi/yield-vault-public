@@ -71,6 +71,7 @@ contract YieldVault is ERC4626, ERC20Permit, Ownable, Shutdownable, UUPSUpgradea
         uint256 newDebtRatio,
         uint256 totalDebtRatio
     );
+    event UpdatedStrategyMaxDebt(address indexed strategy, uint256 oldMaxDebt, uint256 newMaxDebt);
     event UpdatedPerformanceFee(uint256 oldPerformanceFee, uint256 newPerformanceFee);
     event UpdatedWithdrawQueue();
     event KeeperAdded(address indexed keeper);
@@ -89,6 +90,9 @@ contract YieldVault is ERC4626, ERC20Permit, Ownable, Shutdownable, UUPSUpgradea
         uint256 totalLoss; // Total loss that strategy has realized
         uint256 totalProfit; // Total gain that strategy has realized
         uint256 debtRatio; // % of asset allocation
+        // Absolute cap on totalDebt, in asset units. type(uint256).max = uncapped, 0 = no allocation.
+        // @dev Must stay the last field: StrategyConfig lives only as a mapping value, so appending is upgrade-safe.
+        uint256 maxDebt;
     }
 
     /// @custom:storage-location erc7201:vault.storage.YieldVault
@@ -148,6 +152,7 @@ contract YieldVault is ERC4626, ERC20Permit, Ownable, Shutdownable, UUPSUpgradea
     ) public virtual initializer {
         _initializeYieldVault(name_, symbol_, asset_, owner_);
     }
+
 
     function _initializeYieldVault(
         string memory name_,
@@ -437,7 +442,8 @@ contract YieldVault is ERC4626, ERC20Permit, Ownable, Shutdownable, UUPSUpgradea
             totalDebt: 0,
             totalLoss: 0,
             totalProfit: 0,
-            debtRatio: debtRatio_
+            debtRatio: debtRatio_,
+            maxDebt: type(uint256).max
         });
         $._strategyConfig[strategy_] = newStrategy;
         $._strategies.add(strategy_);
@@ -612,6 +618,29 @@ contract YieldVault is ERC4626, ERC20Permit, Ownable, Shutdownable, UUPSUpgradea
         emit UpdatedStrategyDebtRatio(strategy_, _config.debtRatio, debtRatio_, $._totalDebtRatio);
         // Write to storage
         _config.debtRatio = debtRatio_;
+    }
+
+    /**
+     * @notice Update absolute cap on a strategy's debt, in asset units.
+     * @dev type(uint256).max = uncapped, 0 = no allocation. Raising is onlyOwner; lowering is also allowed
+     * for keepers and maintainers so risk can be cut quickly (e.g. 0 in an emergency).
+     * Upgrading a 1.0.0 vault: existing strategies read 0 after the upgrade, so the owner must set each one
+     * to type(uint256).max in the same transaction as the upgrade (e.g. one Safe MultiSend batch).
+     * Debt above a lowered cap becomes excessDebt and is repaid on the strategy's next rebalance.
+     * @param strategy_ Strategy address for which max debt is being updated
+     * @param maxDebt_ New max debt
+     */
+    function updateMaxDebt(address strategy_, uint256 maxDebt_) external {
+        StrategyConfig storage _config = _getVaultStorage()._strategyConfig[strategy_];
+        if (!_config.active) revert StrategyIsNotActive();
+        uint256 _oldMaxDebt = _config.maxDebt;
+        if (maxDebt_ > _oldMaxDebt) {
+            _checkOwner();
+        } else if (msg.sender != owner() && !isKeeper(msg.sender) && !isMaintainer(msg.sender)) {
+            revert CallerIsNotKeeper();
+        }
+        emit UpdatedStrategyMaxDebt(strategy_, _oldMaxDebt, maxDebt_);
+        _config.maxDebt = maxDebt_;
     }
 
     /**
@@ -804,9 +833,9 @@ contract YieldVault is ERC4626, ERC20Permit, Ownable, Shutdownable, UUPSUpgradea
             return 0;
         }
         uint256 _totalValue = totalAssets();
-        uint256 _strategyDebtLimit = (config_.debtRatio * _totalValue) / MAX_BPS;
+        uint256 _strategyLimit = _strategyDebtLimit(config_, _totalValue);
         uint256 _currentDebt = config_.totalDebt;
-        if (_currentDebt >= _strategyDebtLimit) {
+        if (_currentDebt >= _strategyLimit) {
             return 0;
         }
 
@@ -815,7 +844,7 @@ contract YieldVault is ERC4626, ERC20Permit, Ownable, Shutdownable, UUPSUpgradea
             return 0;
         }
         // take min of available debt at strategy level and at vault level.
-        uint256 _available = Math.min((_strategyDebtLimit - _currentDebt), (_vaultDebtLimit - totalDebt_));
+        uint256 _available = Math.min((_strategyLimit - _currentDebt), (_vaultDebtLimit - totalDebt_));
         // take min of asset balance here and available
         return Math.min(_assetsInVault(), _available);
     }
@@ -839,8 +868,13 @@ contract YieldVault is ERC4626, ERC20Permit, Ownable, Shutdownable, UUPSUpgradea
         if (isShutdown()) {
             return _currentDebt;
         }
-        uint256 _maxDebt = (config_.debtRatio * totalAssets()) / MAX_BPS;
+        uint256 _maxDebt = _strategyDebtLimit(config_, totalAssets());
         return _currentDebt > _maxDebt ? (_currentDebt - _maxDebt) : 0;
+    }
+
+    /// @dev Strategy debt limit: min(debtRatio share of totalValue_, maxDebt).
+    function _strategyDebtLimit(StrategyConfig memory config_, uint256 totalValue_) internal pure returns (uint256) {
+        return Math.min((config_.debtRatio * totalValue_) / MAX_BPS, config_.maxDebt);
     }
 
     /*/////////////////////////////////////////////////////////////
