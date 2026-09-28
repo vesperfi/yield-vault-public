@@ -7,9 +7,15 @@ import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol
 import {Math} from "@openzeppelin/contracts/utils/math/Math.sol";
 import {EnumerableSet} from "@openzeppelin/contracts/utils/structs/EnumerableSet.sol";
 import {ERC20Upgradeable as ERC20} from "@openzeppelin/contracts-upgradeable/token/ERC20/ERC20Upgradeable.sol";
-import {ERC20PermitUpgradeable as ERC20Permit} from "@openzeppelin/contracts-upgradeable/token/ERC20/extensions/ERC20PermitUpgradeable.sol";
-import {ERC4626Upgradeable as ERC4626} from "@openzeppelin/contracts-upgradeable/token/ERC20/extensions/ERC4626Upgradeable.sol";
-import {Ownable2StepUpgradeable as Ownable} from "@openzeppelin/contracts-upgradeable/access/Ownable2StepUpgradeable.sol";
+import {
+    ERC20PermitUpgradeable as ERC20Permit
+} from "@openzeppelin/contracts-upgradeable/token/ERC20/extensions/ERC20PermitUpgradeable.sol";
+import {
+    ERC4626Upgradeable as ERC4626
+} from "@openzeppelin/contracts-upgradeable/token/ERC20/extensions/ERC4626Upgradeable.sol";
+import {
+    Ownable2StepUpgradeable as Ownable
+} from "@openzeppelin/contracts-upgradeable/access/Ownable2StepUpgradeable.sol";
 import {UUPSUpgradeable} from "@openzeppelin/contracts-upgradeable/proxy/utils/UUPSUpgradeable.sol";
 
 import {IStrategy} from "./interfaces/IStrategy.sol";
@@ -176,12 +182,12 @@ contract YieldVault is ERC4626, ERC20Permit, Ownable, Shutdownable, UUPSUpgradea
     }
 
     modifier onlyKeeper() {
-        if (msg.sender != owner() && !isKeeper(msg.sender)) revert CallerIsNotKeeper();
+        _checkKeeper();
         _;
     }
 
     modifier onlyMaintainer() {
-        if (msg.sender != owner() && !isMaintainer(msg.sender)) revert CallerIsNotMaintainer();
+        _checkMaintainer();
         _;
     }
 
@@ -740,7 +746,6 @@ contract YieldVault is ERC4626, ERC20Permit, Ownable, Shutdownable, UUPSUpgradea
             } catch {
                 continue;
             }
-
             if (_totalAssetsWithdrawn >= assets_) {
                 // withdraw done
                 break;
@@ -825,6 +830,14 @@ contract YieldVault is ERC4626, ERC20Permit, Ownable, Shutdownable, UUPSUpgradea
         uint256 _available = Math.min((_strategyDebtLimit - _currentDebt), (_vaultDebtLimit - totalDebt_));
         // take min of asset balance here and available
         return Math.min(_assetsInVault(), _available);
+    }
+
+    function _checkKeeper() internal view {
+        if (msg.sender != owner() && !isKeeper(msg.sender)) revert CallerIsNotKeeper();
+    }
+
+    function _checkMaintainer() internal view {
+        if (msg.sender != owner() && !isMaintainer(msg.sender)) revert CallerIsNotMaintainer();
     }
 
     function _decimalsOffset() internal view override returns (uint8) {

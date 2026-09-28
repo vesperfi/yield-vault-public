@@ -32,7 +32,7 @@ contract WhitelistedYieldVault is YieldVault {
     }
 
     modifier onlyWhitelisted(address account_) {
-        if (!isWhitelisted(account_)) revert CallerIsNotWhitelisted();
+        _checkWhitelisted(account_);
         _;
     }
 
@@ -97,5 +97,14 @@ contract WhitelistedYieldVault is YieldVault {
     function removeFromWhitelist(address account_) external onlyMaintainer {
         if (!_getWhitelistStorage()._whitelisted.remove(account_)) revert RemoveFromListFailed();
         emit RemovedFromWhitelist(account_);
+    }
+
+    /*/////////////////////////////////////////////////////////////
+                            Internal functions
+    /////////////////////////////////////////////////////////////*/
+
+    /// @dev Modifier bodies are inlined at every use; keeping the check in a function compiles it once.
+    function _checkWhitelisted(address account_) internal view {
+        if (!isWhitelisted(account_)) revert CallerIsNotWhitelisted();
     }
 }

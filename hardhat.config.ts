@@ -112,6 +112,8 @@ const config: HardhatUserConfig = {
   solidity: {
     version: '0.8.30',
     settings: {
+      // Hardhat defaults to paris for solc >= 0.8.20; keep in sync with foundry.toml
+      evmVersion: 'prague',
       optimizer: {
         enabled: true,
         runs: 200,
