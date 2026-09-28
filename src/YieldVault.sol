@@ -662,14 +662,6 @@ contract YieldVault is ERC4626, ERC20Permit, Ownable, Shutdownable, UUPSUpgradea
         }
     }
 
-    function _checkKeeper() internal view {
-        if (msg.sender != owner() && !isKeeper(msg.sender)) revert CallerIsNotKeeper();
-    }
-
-    function _checkMaintainer() internal view {
-        if (msg.sender != owner() && !isMaintainer(msg.sender)) revert CallerIsNotMaintainer();
-    }
-
     /**
      * @dev Handle a strategy-reported loss.
      *
@@ -831,6 +823,14 @@ contract YieldVault is ERC4626, ERC20Permit, Ownable, Shutdownable, UUPSUpgradea
         uint256 _available = Math.min((_strategyDebtLimit - _currentDebt), (_vaultDebtLimit - totalDebt_));
         // take min of asset balance here and available
         return Math.min(_assetsInVault(), _available);
+    }
+
+    function _checkKeeper() internal view {
+        if (msg.sender != owner() && !isKeeper(msg.sender)) revert CallerIsNotKeeper();
+    }
+
+    function _checkMaintainer() internal view {
+        if (msg.sender != owner() && !isMaintainer(msg.sender)) revert CallerIsNotMaintainer();
     }
 
     function _decimalsOffset() internal view override returns (uint8) {
