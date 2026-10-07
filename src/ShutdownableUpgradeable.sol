@@ -15,12 +15,13 @@ import {PausableUpgradeable} from "@openzeppelin/contracts-upgradeable/utils/Pau
  * simply including this module, only once the modifiers are put in place.
  */
 abstract contract ShutdownableUpgradeable is PausableUpgradeable {
-    /// @custom:storage-location erc7201:vault.storage.Shutdownable
+    /// @custom:storage-location erc7201:vesper.storage.Shutdownable
     struct ShutdownableStorage {
         bool _stopped;
     }
 
-    // keccak256(abi.encode(uint256(keccak256("vault.storage.Shutdownable")) - 1)) & ~bytes32(uint256(0xff))
+    // Keeps the pre-rename `vesper.` namespace: deployed vaults store `_stopped` at this slot.
+    // keccak256(abi.encode(uint256(keccak256("vesper.storage.Shutdownable")) - 1)) & ~bytes32(uint256(0xff))
     bytes32 private constant ShutdownableStorageLocation =
         0x019a888e50c7391e6e8fcd7763e66682aa228549857b7d24cf4bc363dd4e7100;
 
