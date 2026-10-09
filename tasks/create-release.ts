@@ -269,26 +269,26 @@ async function queryVaultEvents(
   return out;
 }
 
-// Vault entries are seeded with the deploy-time owner from the creation event; ownership
-// can move afterwards (Ownable2Step), so every scan re-reads owner() and updates the
-// entry. A failed call keeps the previously recorded owner.
-async function refreshOwners(
+// Vault entries are seeded with the deploy-time owner and version; ownership can move
+// afterwards (Ownable2Step) and vaults can be upgraded, so every scan re-reads owner() and
+// version() and updates the entry. A failed call keeps the previously recorded value.
+async function refreshVaults(
   provider: JsonRpcProvider,
   vaults: VaultEntry[],
 ): Promise<number> {
   let changed = 0;
   await Promise.all(
     vaults.map(async (v) => {
+      const before = `${v.owner.toLowerCase()} ${v.version}`;
       try {
         const c = new Contract(v.address, OWNER_ABI, provider);
         const current: string = await c.owner();
-        if (current.toLowerCase() !== v.owner.toLowerCase()) {
-          v.owner = current;
-          changed++;
-        }
+        if (current.toLowerCase() !== v.owner.toLowerCase()) v.owner = current;
       } catch {
         // keep the previously recorded owner
       }
+      v.version = (await readVersion(provider, v.address)) ?? v.version;
+      if (`${v.owner.toLowerCase()} ${v.version}` !== before) changed++;
     }),
   );
   return changed;
@@ -346,8 +346,8 @@ async function processFactory(
   }
 
   const vaults = dedupeByAddress(existingVaults, newVaults);
-  const ownersChanged = await refreshOwners(provider, vaults);
-  if (ownersChanged > 0) console.log(`[${tag}] owner changed on ${ownersChanged} vault(s)`);
+  const vaultsChanged = await refreshVaults(provider, vaults);
+  if (vaultsChanged > 0) console.log(`[${tag}] owner or version changed on ${vaultsChanged} vault(s)`);
 
   const tryView = async (method: string): Promise<string> => {
     if (typeof (factory as unknown as Record<string, unknown>)[method] !== 'function') return ZeroAddress;
