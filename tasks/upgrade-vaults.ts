@@ -18,11 +18,14 @@ import { SOURCE_VERSION, TARGET_VERSION, type Hex, type VaultType } from '../hel
 // are sent directly (vaults only with 0-1 strategy). Others are skipped.
 //
 //   1. npx hardhat deploy --tags YieldVaultFactory --network <net>     1.3.0 implementations and a new factory
-//   2. FORK_NODE_URL=<rpc> DEPLOYER=<caller> npx hardhat upgrade-vaults --network hardhat --release <net> --yes
-//                                                     everything on a fork: same calldata as live
+//   2. FORK_NODE_URL=<rpc> DEPLOYER=<caller> npx hardhat rehearse-upgrade --network hardhat --release <net>
+//                                                     snapshot, upgrade, snapshot diff on a fork: same calldata as live
 //   3. npx hardhat upgrade-vaults --network <net> --yes                                sends direct, stages Safe files
 //   4. FORK_NODE_URL=<rpc> npx hardhat safe:rehearse --network hardhat --from <net>    replays the staged files
 //   5. npx hardhat safe:propose --network <net>                                        then sign and execute
+//   6. Once everything has executed, diff the block before the first upgrade tx with the block of the last:
+//      npx hardhat snapshot-vaults --network <net> --block <first - 1> --out <pre.json>
+//      npx hardhat snapshot-vaults --network <net> --block <last> --diff <pre.json>
 
 interface UpgradeResult {
   upgraded: string[];
@@ -109,9 +112,10 @@ task('upgrade-vaults', `Upgrade ${SOURCE_VERSION} vaults and factories to ${TARG
     if (!local) {
       for (const file of await stagedFilesThisRun(hre)) console.log(`Staged ${file}`);
       console.log(
-        `\nNext: rehearse and propose any staged files:\n` +
+        `\nNext: rehearse and propose any staged files, then diff once their Safes execute:\n` +
           `  FORK_NODE_URL=<${release} rpc> npx hardhat safe:rehearse --network hardhat --from ${release}\n` +
-          `  npx hardhat safe:propose --network ${release}`
+          `  npx hardhat safe:propose --network ${release}\n` +
+          `  npx hardhat snapshot-vaults --network ${release} --block <n> --diff <pre.json>`
       );
     }
     return result;

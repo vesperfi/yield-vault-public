@@ -8,6 +8,8 @@ import 'dotenv/config';
 import './tasks/create-release';
 import './tasks/verify-vaults';
 import './tasks/upgrade-vaults';
+import './tasks/snapshot-vaults';
+import './tasks/rehearse-upgrade';
 
 registerSafeTasks(task);
 
