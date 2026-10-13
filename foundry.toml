@@ -12,5 +12,7 @@
     optimizer_runs = 200
     # Only use remappings.txt; auto-detected context remappings break hardhat-foundry
     auto_detect_remappings = false
+    # Fork E2E reads the vault list and deployed implementations
+    fs_permissions = [{ access = "read", path = "./releases" }, { access = "read", path = "./deployments" }]
 
 # See more config options https://github.com/foundry-rs/foundry/blob/master/crates/config/README.md#all-options

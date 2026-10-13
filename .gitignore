@@ -27,6 +27,10 @@ typechain-types
 
 # Deployment
 **/deployments/localhost/*
+**/deployments/hardhat/*
 
 # .claude
 .claude/settings.local.json
+
+# Safe batch files: proposed from a local checkout, never committed
+safe-batches/

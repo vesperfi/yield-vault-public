@@ -1,3 +1,5 @@
+import { registerSafeTasks } from '@bloq/safe-ops/hardhat';
+import { task } from 'hardhat/config';
 import { HardhatUserConfig } from 'hardhat/types';
 import '@nomicfoundation/hardhat-toolbox';
 import '@nomicfoundation/hardhat-foundry';
@@ -5,6 +7,11 @@ import 'hardhat-deploy';
 import 'dotenv/config';
 import './tasks/create-release';
 import './tasks/verify-vaults';
+import './tasks/upgrade-vaults';
+import './tasks/snapshot-vaults';
+import './tasks/rehearse-upgrade';
+
+registerSafeTasks(task);
 
 const localhost = process.env.FORK_NODE_URL || 'http://localhost:8545';
 

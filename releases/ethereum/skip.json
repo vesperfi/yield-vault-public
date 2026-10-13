@@ -1,0 +1,9 @@
+{
+  "skip": [
+    { "address": "0x061228819741d96B1407Cb8253Cb6c6c58Df90ab", "reason": "near-zero TVL, left on 1.0.0 (#135)" },
+    { "address": "0x8C78D34176C971114151a9d5Dd2DBad1e6F30811", "reason": "near-zero TVL, left on 1.0.0 (#135)" },
+    { "address": "0x3D58BcCFDb150ad4689b04b9Dfdfb149038C1377", "reason": "near-zero TVL, left on 1.0.0 (#135)" },
+    { "address": "0x0BBb87b65BD3415187c74C6173E1E048204e0b9F", "reason": "near-zero TVL, left on 1.0.0 (#135)" },
+    { "address": "0x7e81A87A4202Cdbe2836D17399c3211faa8F20d0", "reason": "near-zero TVL, left on 1.0.0 (#135)" }
+  ]
+}
