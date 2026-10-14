@@ -2,6 +2,7 @@
 
 pragma solidity 0.8.30;
 
+import {PausableUpgradeable as Pausable} from "@openzeppelin/contracts-upgradeable/utils/PausableUpgradeable.sol";
 import {YieldVault} from "src/YieldVault.sol";
 import {IStrategy} from "src/interfaces/IStrategy.sol";
 
@@ -398,5 +399,80 @@ contract YieldVault_Strategy_Test is YieldVaultTestBase {
         vm.expectRevert(YieldVault.StrategyIsNotActive.selector);
         vm.prank(strategy);
         vault.reportLoss(1 ether);
+    }
+
+    function _deployAndReportLoss(uint256 loss_) internal {
+        vault.addStrategy(strategy, debtRatio);
+        _deposit(vault, alice, 100 * assetUnit);
+        vm.prank(strategy);
+        vault.reportEarning(0, 0, 0); // 90 in strategy, 10 idle
+        vm.prank(strategy);
+        vault.reportLoss(loss_);
+    }
+
+    function test_reportLoss_severeLossPausesDeposits() public {
+        _deployAndReportLoss(10 * assetUnit); // exactly 10% of totalAssets
+        assertTrue(vault.paused());
+
+        address _bob = makeAddr("bob");
+        deal(address(asset), _bob, 1);
+        vm.startPrank(_bob);
+        asset.approve(address(vault), 1);
+        vm.expectRevert(Pausable.EnforcedPause.selector);
+        vault.deposit(1, _bob);
+        vm.expectRevert(Pausable.EnforcedPause.selector);
+        vault.mint(1, _bob);
+        vm.stopPrank();
+    }
+
+    function test_reportLoss_severeLossKeepsWithdrawOpen() public {
+        _deployAndReportLoss(10 * assetUnit);
+        assertTrue(vault.paused());
+
+        vm.prank(alice);
+        vault.withdraw(5 * assetUnit, alice, alice);
+        assertEq(asset.balanceOf(alice), 5 * assetUnit);
+    }
+
+    function test_reportLoss_belowSevereLossDoesNotPause() public {
+        _deployAndReportLoss(10 * assetUnit - 1);
+        assertFalse(vault.paused());
+    }
+
+    function test_reportLoss_severeLossWhenAlreadyPaused() public {
+        vault.addStrategy(strategy, debtRatio);
+        _deposit(vault, alice, 100 * assetUnit);
+        vm.prank(strategy);
+        vault.reportEarning(0, 0, 0);
+        vault.pause();
+
+        vm.prank(strategy);
+        vault.reportLoss(90 * assetUnit);
+        assertTrue(vault.paused());
+    }
+
+    function test_reportLoss_donationDoesNotBypassSeverePause() public {
+        vault.addStrategy(strategy, Constants.MAX_BPS);
+        _deposit(vault, alice, 100 * assetUnit);
+        vm.prank(strategy);
+        vault.reportEarning(0, 0, 0);
+
+        // attacker front-runs the loss report with a dust donation
+        deal(address(asset), address(vault), 1);
+        vm.prank(strategy);
+        vault.reportLoss(100 * assetUnit);
+        assertEq(vault.totalAssets(), 1);
+        assertTrue(vault.paused());
+    }
+
+    function test_reportEarning_severeLossPausesDeposits() public {
+        vault.addStrategy(strategy, debtRatio);
+        _deposit(vault, alice, 100 * assetUnit);
+        vm.prank(strategy);
+        vault.reportEarning(0, 0, 0);
+
+        vm.prank(strategy);
+        vault.reportEarning(0, 10 * assetUnit, 0);
+        assertTrue(vault.paused());
     }
 }
