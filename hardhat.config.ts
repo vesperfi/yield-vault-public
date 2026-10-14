@@ -10,6 +10,7 @@ import './tasks/verify-vaults';
 import './tasks/upgrade-vaults';
 import './tasks/snapshot-vaults';
 import './tasks/rehearse-upgrade';
+import './tasks/check-upgrades';
 
 registerSafeTasks(task);
 

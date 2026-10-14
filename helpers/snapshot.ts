@@ -111,7 +111,7 @@ export async function takeSnapshots(
  * What an upgrade may change: implementations, the version (which must reach 1.3.0), and maxDebt appearing as
  * type(uint256).max. On the factory, every implementation must be a 1.3.0 of the right type. Everything else must match.
  */
-function upgradeProblems(hre: HardhatRuntimeEnvironment, before: Snapshot, after: Snapshot): string[] {
+export function upgradeProblems(hre: HardhatRuntimeEnvironment, before: Snapshot, after: Snapshot): string[] {
   const problems: string[] = [];
   for (const key of new Set([...Object.keys(before), ...Object.keys(after)])) {
     const [b, a] = [before[key], after[key]];
