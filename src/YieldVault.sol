@@ -30,6 +30,8 @@ contract YieldVault is ERC4626, ERC20Permit, Ownable, Shutdownable, UUPSUpgradea
     uint256 internal constant MAX_BPS = 10_000;
     uint256 internal constant MAX_PERFORMANCE_FEE = 2_000; // 20%
     uint256 internal constant ONE_YEAR = 365.25 days;
+    // A single loss of at least this share of totalAssets pauses deposits so new shares can't dilute holders' recovery.
+    uint256 internal constant SEVERE_LOSS_BPS = 1_000; // 10%
 
     error AddInListFailed();
     error AddressIsNull();
@@ -706,7 +708,8 @@ contract YieldVault is ERC4626, ERC20Permit, Ownable, Shutdownable, UUPSUpgradea
      * strategy and vault-level totalDebt. It also reduces the strategy's debtRatio
      * (and the vault's aggregated `_totalDebtRatio`) proportionally so the
      * strategy's credit limit is reduced and funds can be returned to the vault
-     * more quickly.
+     * more quickly. A loss of at least `SEVERE_LOSS_BPS` of totalAssets pauses
+     * deposits until a keeper unpauses.
      *
      * @param $ Vault storage pointer used to update global and per-strategy state.
      * @param strategy_ Address of the strategy reporting the loss.
@@ -715,6 +718,7 @@ contract YieldVault is ERC4626, ERC20Permit, Ownable, Shutdownable, UUPSUpgradea
     function _reportLoss(VaultStorage storage $, address strategy_, uint256 loss_) internal {
         StrategyConfig storage _config = $._strategyConfig[strategy_];
         if (_config.totalDebt < loss_) revert LossTooHigh();
+        if (loss_ * MAX_BPS >= totalAssets() * SEVERE_LOSS_BPS && !paused()) _pause();
         // increase loss of strategy
         _config.totalLoss += loss_;
         // decrease debt for strategy and vault aka global
