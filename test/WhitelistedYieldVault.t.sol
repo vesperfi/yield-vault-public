@@ -118,6 +118,22 @@ contract WhitelistedYieldVault_Test is YieldVaultTestBase {
         assertEq(asset.balanceOf(receiver), amount);
     }
 
+    function test_maxWithdrawAndRedeem_ownerWhitelisted() public {
+        _whitelist(alice);
+        uint256 amount = 30 * assetUnit;
+        _deposit(alice, amount);
+        assertEq(wVault.maxWithdraw(alice), amount);
+        assertEq(wVault.maxRedeem(alice), wVault.balanceOf(alice));
+    }
+
+    function test_maxWithdrawAndRedeem_ownerNotWhitelisted() public {
+        _whitelist(alice);
+        _deposit(alice, 30 * assetUnit);
+        wVault.removeFromWhitelist(alice);
+        assertEq(wVault.maxWithdraw(alice), 0);
+        assertEq(wVault.maxRedeem(alice), 0);
+    }
+
     function test_addToWhitelist_revertWhen_callerIsNotMaintainer() public {
         address notMaintainer = makeAddr("notMaintainer");
         vm.expectRevert(YieldVault.CallerIsNotMaintainer.selector);

@@ -45,6 +45,16 @@ contract WhitelistedYieldVault is YieldVault {
     }
 
     /// @inheritdoc YieldVault
+    function maxRedeem(address owner_) public view override returns (uint256) {
+        return isWhitelisted(owner_) ? super.maxRedeem(owner_) : 0;
+    }
+
+    /// @inheritdoc YieldVault
+    function maxWithdraw(address owner_) public view override returns (uint256) {
+        return isWhitelisted(owner_) ? super.maxWithdraw(owner_) : 0;
+    }
+
+    /// @inheritdoc YieldVault
     function vaultType() external pure override returns (bytes32) {
         return keccak256("WhitelistedYieldVault");
     }
