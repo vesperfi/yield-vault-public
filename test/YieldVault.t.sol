@@ -33,6 +33,25 @@ contract YieldVault_Test is YieldVaultTestBase {
         vm.stopPrank();
     }
 
+    function test_initialize_doesNotGrantRolesToOwner() public view {
+        assertFalse(vault.isKeeper(address(this)));
+        assertFalse(vault.isMaintainer(address(this)));
+        assertEq(vault.keepers().length, 0);
+        assertEq(vault.maintainers().length, 0);
+    }
+
+    function test_transferOwnership_formerOwnerLosesKeeperAndMaintainerAccess() public {
+        vault.transferOwnership(alice);
+        vm.prank(alice);
+        vault.acceptOwnership();
+
+        vm.expectRevert(YieldVault.CallerIsNotKeeper.selector);
+        vault.pause();
+
+        vm.expectRevert(YieldVault.CallerIsNotKeeper.selector);
+        vault.addKeeper(bob);
+    }
+
     function test_deposit() public {
         uint256 _assets = 100 * assetUnit;
         deal(address(asset), alice, _assets);
