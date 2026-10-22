@@ -177,8 +177,6 @@ contract YieldVault is ERC4626, ERC20Permit, Ownable, Shutdownable, UUPSUpgradea
 
         VaultStorage storage $ = _getVaultStorage();
 
-        $._keepers.add(owner_);
-        $._maintainers.add(owner_);
         $._minimumDepositLimit = 1;
 
         uint8 _decimals = IERC20Metadata(asset_).decimals();
