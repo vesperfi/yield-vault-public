@@ -245,6 +245,16 @@ contract YieldVault is ERC4626, ERC20Permit, Ownable, Shutdownable, UUPSUpgradea
         return _getVaultStorage()._maintainers.values();
     }
 
+    /// @inheritdoc ERC4626
+    function maxDeposit(address receiver_) public view virtual override returns (uint256) {
+        return _isDepositDisabled() ? 0 : super.maxDeposit(receiver_);
+    }
+
+    /// @inheritdoc ERC4626
+    function maxMint(address receiver_) public view virtual override returns (uint256) {
+        return _isDepositDisabled() ? 0 : super.maxMint(receiver_);
+    }
+
     function minimumDepositLimit() external view returns (uint256) {
         return _getVaultStorage()._minimumDepositLimit;
     }
@@ -894,6 +904,10 @@ contract YieldVault is ERC4626, ERC20Permit, Ownable, Shutdownable, UUPSUpgradea
         }
         uint256 _maxDebt = _strategyDebtLimit(config_, totalAssets());
         return _currentDebt > _maxDebt ? (_currentDebt - _maxDebt) : 0;
+    }
+
+    function _isDepositDisabled() internal view returns (bool) {
+        return paused() || isShutdown();
     }
 
     /// @dev Strategy debt limit: min(debtRatio share of totalValue_, maxDebt).
