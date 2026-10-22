@@ -107,6 +107,23 @@ contract YieldVault_Test is YieldVaultTestBase {
         vault.mint(1 ether, alice);
     }
 
+    function test_maxDepositAndMint() public view {
+        assertEq(vault.maxDeposit(alice), type(uint256).max);
+        assertEq(vault.maxMint(alice), type(uint256).max);
+    }
+
+    function test_maxDepositAndMint_whenVaultIsPaused() public {
+        vault.pause();
+        assertEq(vault.maxDeposit(alice), 0);
+        assertEq(vault.maxMint(alice), 0);
+    }
+
+    function test_maxDepositAndMint_whenVaultIsShutdown() public {
+        vault.shutdown();
+        assertEq(vault.maxDeposit(alice), 0);
+        assertEq(vault.maxMint(alice), 0);
+    }
+
     function test_redeem_success() public {
         uint256 _assets = 50 * assetUnit;
         _deposit(vault, alice, _assets);
