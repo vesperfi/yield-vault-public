@@ -10,6 +10,7 @@ import {YieldVault} from "src/YieldVault.sol";
 
 import {YieldVaultTestBase} from "test/YieldVaultTestBase.t.sol";
 import {MockERC20} from "test/mocks/MockERC20.sol";
+import {Constants} from "test/helpers/Constants.sol";
 
 contract YieldVault_Test is YieldVaultTestBase {
     address bob = makeAddr("bob");
@@ -62,6 +63,30 @@ contract YieldVault_Test is YieldVaultTestBase {
         vault.shutdown();
         vm.expectRevert(Shutdownable.EnforcedShutdown.selector);
         vault.deposit(10 * assetUnit, alice);
+    }
+
+    function test_deposit_revertWhen_sharesAreZero() public {
+        // 18-decimal asset means zero decimals offset
+        asset.setDecimals(18);
+        YieldVault _vault = new YieldVault();
+        vm.store(address(_vault), Constants.INITIALIZABLE_STORAGE, bytes32(uint256(0)));
+        _vault.initialize("Yield Vault", "yieldVault", address(asset), address(this));
+
+        // full redeem at price > 1 burns all shares and leaves 1 wei behind
+        _deposit(_vault, alice, 100 ether);
+        deal(address(asset), address(_vault), 101 ether);
+        vm.startPrank(alice);
+        _vault.redeem(_vault.balanceOf(alice), alice, alice);
+        vm.stopPrank();
+        assertEq(_vault.totalSupply(), 0);
+        assertEq(_vault.totalAssets(), 1);
+
+        deal(address(asset), bob, 1);
+        vm.startPrank(bob);
+        asset.approve(address(_vault), 1);
+        vm.expectRevert(YieldVault.ZeroShares.selector);
+        _vault.deposit(1, bob);
+        vm.stopPrank();
     }
 
     function test_deposit_updateRewards() public {

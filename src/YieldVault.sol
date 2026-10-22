@@ -803,6 +803,14 @@ contract YieldVault is ERC4626, ERC20Permit, Ownable, Shutdownable, UUPSUpgradea
     }
 
     /**
+     * @dev Overridden ERC4626 _deposit() to revert when 0 shares would be minted, so assets can't be absorbed.
+     */
+    function _deposit(address caller_, address receiver_, uint256 assets_, uint256 shares_) internal virtual override {
+        if (shares_ == 0) revert ZeroShares();
+        super._deposit(caller_, receiver_, assets_, shares_);
+    }
+
+    /**
      * @dev Overridden ERC20 _update() to updateReward() before mint, burn and transfer.
      */
     function _update(address from, address to, uint256 value) internal override(ERC20) {
