@@ -255,6 +255,18 @@ contract YieldVault is ERC4626, ERC20Permit, Ownable, Shutdownable, UUPSUpgradea
         return _isDepositDisabled() ? 0 : super.maxMint(receiver_);
     }
 
+    /// @inheritdoc ERC4626
+    /// @dev Book value, not liquidity: a redeem reverts if idle plus what the withdraw queue returns falls short.
+    function maxRedeem(address owner_) public view virtual override returns (uint256) {
+        return isShutdown() ? 0 : super.maxRedeem(owner_);
+    }
+
+    /// @inheritdoc ERC4626
+    /// @dev Book value, not liquidity: a withdraw reverts if idle plus what the withdraw queue returns falls short.
+    function maxWithdraw(address owner_) public view virtual override returns (uint256) {
+        return isShutdown() ? 0 : super.maxWithdraw(owner_);
+    }
+
     function minimumDepositLimit() external view returns (uint256) {
         return _getVaultStorage()._minimumDepositLimit;
     }

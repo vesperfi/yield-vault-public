@@ -124,6 +124,26 @@ contract YieldVault_Test is YieldVaultTestBase {
         assertEq(vault.maxMint(alice), 0);
     }
 
+    function test_maxWithdrawAndRedeem() public {
+        _deposit(vault, alice, 100 * assetUnit);
+        assertEq(vault.maxWithdraw(alice), 100 * assetUnit);
+        assertEq(vault.maxRedeem(alice), vault.balanceOf(alice));
+    }
+
+    function test_maxWithdrawAndRedeem_whenVaultIsPaused() public {
+        _deposit(vault, alice, 100 * assetUnit);
+        vault.pause();
+        assertEq(vault.maxWithdraw(alice), 100 * assetUnit);
+        assertEq(vault.maxRedeem(alice), vault.balanceOf(alice));
+    }
+
+    function test_maxWithdrawAndRedeem_whenVaultIsShutdown() public {
+        _deposit(vault, alice, 100 * assetUnit);
+        vault.shutdown();
+        assertEq(vault.maxWithdraw(alice), 0);
+        assertEq(vault.maxRedeem(alice), 0);
+    }
+
     function test_redeem_success() public {
         uint256 _assets = 50 * assetUnit;
         _deposit(vault, alice, _assets);
