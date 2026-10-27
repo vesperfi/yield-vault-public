@@ -217,7 +217,39 @@ contract YieldVault_Strategy_Test is YieldVaultTestBase {
 
         assertEq(vault.getStrategyConfig(strategy).totalProfit, _profitAmount);
         assertGt(vault.pricePerShare(), _ppsBefore);
-        assertEq(vault.balanceOf(feeCollector), _toShares(_expectedFee));
+        // Fee shares are priced after profit, so they are fewer than at the pre-profit 1:1 price
+        assertLt(vault.balanceOf(feeCollector), _toShares(_expectedFee));
+        uint256 _feeValue = vault.convertToAssets(vault.balanceOf(feeCollector));
+        assertLe(_feeValue, _expectedFee);
+        assertApproxEqAbs(_feeValue, _expectedFee, 1);
+    }
+
+    function testFuzz_reportEarning_feeSharesWorthConfiguredFee(
+        uint256 assets_,
+        uint256 profit_,
+        uint256 performanceFee_
+    ) public {
+        assets_ = bound(assets_, assetUnit, 1e9 * assetUnit);
+        profit_ = bound(profit_, 1, assets_);
+        performanceFee_ = bound(performanceFee_, 1, 2_000);
+
+        vault.addStrategy(strategy, debtRatio);
+        _deposit(vault, alice, assets_);
+        vm.prank(strategy);
+        vault.reportEarning(0, 0, 0); // deploy fund in strategy
+
+        vault.updatePerformanceFee(performanceFee_);
+        vm.mockCall(strategy, abi.encodeWithSelector(IStrategy.feeCollector.selector), abi.encode(feeCollector));
+        uint256 _expectedFee = _calculateFee(vault, profit_);
+        deal(address(asset), strategy, asset.balanceOf(strategy) + profit_);
+        vm.startPrank(strategy);
+        asset.approve(address(vault), profit_);
+        vault.reportEarning(profit_, 0, 0);
+        vm.stopPrank();
+
+        uint256 _feeValue = vault.convertToAssets(vault.balanceOf(feeCollector));
+        assertLe(_feeValue, _expectedFee);
+        assertApproxEqAbs(_feeValue, _expectedFee, 1);
     }
 
     function test_reportEarning_revertWhen_strategyIsNotActive() public {

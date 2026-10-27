@@ -7,15 +7,9 @@ import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol
 import {Math} from "@openzeppelin/contracts/utils/math/Math.sol";
 import {EnumerableSet} from "@openzeppelin/contracts/utils/structs/EnumerableSet.sol";
 import {ERC20Upgradeable as ERC20} from "@openzeppelin/contracts-upgradeable/token/ERC20/ERC20Upgradeable.sol";
-import {
-    ERC20PermitUpgradeable as ERC20Permit
-} from "@openzeppelin/contracts-upgradeable/token/ERC20/extensions/ERC20PermitUpgradeable.sol";
-import {
-    ERC4626Upgradeable as ERC4626
-} from "@openzeppelin/contracts-upgradeable/token/ERC20/extensions/ERC4626Upgradeable.sol";
-import {
-    Ownable2StepUpgradeable as Ownable
-} from "@openzeppelin/contracts-upgradeable/access/Ownable2StepUpgradeable.sol";
+import {ERC20PermitUpgradeable as ERC20Permit} from "@openzeppelin/contracts-upgradeable/token/ERC20/extensions/ERC20PermitUpgradeable.sol";
+import {ERC4626Upgradeable as ERC4626} from "@openzeppelin/contracts-upgradeable/token/ERC20/extensions/ERC4626Upgradeable.sol";
+import {Ownable2StepUpgradeable as Ownable} from "@openzeppelin/contracts-upgradeable/access/Ownable2StepUpgradeable.sol";
 import {UUPSUpgradeable} from "@openzeppelin/contracts-upgradeable/proxy/utils/UUPSUpgradeable.sol";
 
 import {IStrategy} from "./interfaces/IStrategy.sol";
@@ -160,7 +154,6 @@ contract YieldVault is ERC4626, ERC20Permit, Ownable, Shutdownable, UUPSUpgradea
     ) public virtual initializer {
         _initializeYieldVault(name_, symbol_, asset_, owner_);
     }
-
 
     function _initializeYieldVault(
         string memory name_,
@@ -388,7 +381,9 @@ contract YieldVault is ERC4626, ERC20Permit, Ownable, Shutdownable, UUPSUpgradea
                 uint256 _fee = (profit_ * _performanceFee) / MAX_BPS;
                 // Mint shares equal to fee
                 if (_fee > 0) {
-                    _mint(IStrategy(_strategy).feeCollector(), convertToShares(_fee));
+                    uint256 _assetsLeftToHolders = totalAssets() + profit_ - _fee;
+                    uint256 _feeShares = _fee.mulDiv(totalSupply() + 10 ** _decimalsOffset(), _assetsLeftToHolders + 1); // Same as `_convertToShares` (floor)
+                    _mint(IStrategy(_strategy).feeCollector(), _feeShares);
                     emit PerformanceFeePaid(_strategy, _config.totalDebt, profit_, _fee);
                 }
             }
