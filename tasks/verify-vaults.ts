@@ -86,7 +86,7 @@ interface Verifier {
     sourceCode: string,
     contractName: string,
     compilerVersion: string,
-    ctorArgs: string
+    ctorArgs: string,
   ): Promise<VerifyResponse>;
   getVerificationStatus(guid: string): Promise<VerifyResponse>;
 }
@@ -181,7 +181,7 @@ async function resolveVerifier(hre: import('hardhat/types').HardhatRuntimeEnviro
 async function buildConstructorArgs(
   provider: JsonRpcProvider,
   iface: Interface,
-  vault: LoadedVault
+  vault: LoadedVault,
 ): Promise<{ impl: string; constructorArgs: string; source: string }> {
   // Deploy-time implementation: the ERC-1967 slot as it stood at the creation block.
   let impl: string | null = null;
@@ -261,7 +261,7 @@ task('verify-vaults', 'Verify factory-deployed vault proxies (ERC1967Proxy) on t
     const verifier = args.dryRun ? null : await resolveVerifier(hre);
     console.log(
       `[verify-vaults] network=${network} vaults=${vaults.length} ` +
-        `explorer=${verifier?.kind ?? 'dry-run'} delay=${delay}ms`
+        `explorer=${verifier?.kind ?? 'dry-run'} delay=${delay}ms`,
     );
 
     let verified = 0;
@@ -290,7 +290,7 @@ task('verify-vaults', 'Verify factory-deployed vault proxies (ERC1967Proxy) on t
 
       if (args.dryRun) {
         console.log(
-          `[dry]  ${tag}\n       impl=${built.impl} (${built.source})\n       ctorArgs=0x${built.constructorArgs}`
+          `[dry]  ${tag}\n       impl=${built.impl} (${built.source})\n       ctorArgs=0x${built.constructorArgs}`,
         );
         continue;
       }
@@ -309,7 +309,7 @@ task('verify-vaults', 'Verify factory-deployed vault proxies (ERC1967Proxy) on t
           compiler.solcInput,
           PROXY_CONTRACT_NAME,
           compiler.compilerVersion,
-          built.constructorArgs
+          built.constructorArgs,
         );
 
         await sleep(STATUS_CHECK_DELAY_MS);

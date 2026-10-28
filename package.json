@@ -10,7 +10,9 @@
     "create-whitelisted-vaults:hemi": "hardhat deploy --tags WhitelistedVaults --network hemi",
     "release:ethereum": "hardhat create-release --network ethereum",
     "release:hemi": "hardhat create-release --network hemi",
-    "verify": "hardhat etherscan-verify --sleep"
+    "verify": "hardhat etherscan-verify --sleep",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "devDependencies": {
     "@bloq/safe-ops": "github:bloq/safe-ops#v0.2.0",
@@ -20,6 +22,8 @@
     "dotenv": "^17.2.2",
     "hardhat": "^2.26.3",
     "hardhat-deploy": "^1.0.4",
+    "prettier": "^3.9.10",
+    "prettier-plugin-solidity": "^2.4.1",
     "typescript": "^5.9.2"
   }
 }

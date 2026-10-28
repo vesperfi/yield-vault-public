@@ -190,12 +190,13 @@ contract WhitelistedYieldVault_Test is YieldVaultTestBase {
         vm.prank(alice);
         wVault.deposit(amount, address(this));
 
-        bytes32 value = keccak256(abi.encode(uint256(keccak256("vault.storage.WhitelistedYieldVault")) - 1)) &
-            ~bytes32(uint256(0xff));
+        bytes32 value =
+            keccak256(abi.encode(uint256(keccak256("vault.storage.WhitelistedYieldVault")) - 1)) &
+                ~bytes32(uint256(0xff));
         console.logBytes32(value);
 
-        bytes32 value2 = keccak256(abi.encode(uint256(keccak256("vault.storage.YieldVault")) - 1)) &
-            ~bytes32(uint256(0xff));
+        bytes32 value2 =
+            keccak256(abi.encode(uint256(keccak256("vault.storage.YieldVault")) - 1)) & ~bytes32(uint256(0xff));
         console.logBytes32(value2);
     }
 }

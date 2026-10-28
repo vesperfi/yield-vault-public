@@ -25,7 +25,7 @@ export const IMPLEMENTATION_ALIAS: Record<VaultType, string> = {
 export async function detectVaultType(
   hre: HardhatRuntimeEnvironment,
   address: string,
-  known: Map<string, VaultType>
+  known: Map<string, VaultType>,
 ): Promise<VaultType | undefined> {
   const fromImplementation = known.get((await implementationOf(hre, address)).toLowerCase());
   if (!fromImplementation) return undefined;
@@ -57,7 +57,7 @@ export function isRevert(error: unknown): boolean {
 export async function implementationOf(
   hre: HardhatRuntimeEnvironment,
   proxy: string,
-  blockTag?: number
+  blockTag?: number,
 ): Promise<string> {
   const slot = await hre.ethers.provider.getStorage(proxy, ERC1967_IMPL_SLOT, blockTag);
   return hre.ethers.getAddress(`0x${slot.slice(-40)}`);

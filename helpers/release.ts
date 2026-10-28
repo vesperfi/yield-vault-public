@@ -64,7 +64,7 @@ export function knownImplementations(network: string): Map<string, VaultType> {
 /** The implementation's hardhat-deploy artifact for `network`, read by path so a fork run can use it too. */
 export function implementationDeployment(
   network: string,
-  type: VaultType
+  type: VaultType,
 ): { address: string; bytecode: string } | undefined {
   const file = path.join('deployments', network, `${IMPLEMENTATION_ALIAS[type]}.json`);
   return fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : undefined;
