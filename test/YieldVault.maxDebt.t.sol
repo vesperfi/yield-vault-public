@@ -135,6 +135,138 @@ contract YieldVault_MaxDebt_Test is YieldVaultTestBase {
     }
 
     /*/////////////////////////////////////////////////////////////
+                            Loss (HEM-25)
+    /////////////////////////////////////////////////////////////*/
+
+    /// 10M total, 5% ratio -> ratio limit 500k; cap 300k binds.
+    function _setUpCapBound() internal returns (uint256 _k) {
+        _k = 1_000 * assetUnit;
+        vault.addStrategy(strategy, 500);
+        vault.updateMaxDebt(strategy, 300 * _k);
+        _deposit(10_000 * _k);
+        _rebalance(strategy);
+        assertEq(vault.totalDebtOf(strategy), 300 * _k);
+    }
+
+    function _reportLoss(address strategy_, uint256 loss_) internal {
+        vm.prank(strategy_);
+        vault.reportEarning(0, loss_, 0);
+    }
+
+    function test_loss_atCap_reducesMaxDebtAndDoesNotRefill() public {
+        uint256 _k = _setUpCapBound();
+
+        vm.expectEmit(true, false, false, true, address(vault));
+        emit YieldVault.UpdatedStrategyMaxDebt(strategy, 300 * _k, 200 * _k);
+        _reportLoss(strategy, 100 * _k);
+
+        assertEq(vault.getStrategyConfig(strategy).maxDebt, 200 * _k);
+        assertEq(vault.totalDebtOf(strategy), 200 * _k);
+        assertEq(vault.creditLimit(strategy), 0);
+        assertEq(vault.excessDebt(strategy), 0);
+        assertEq(asset.balanceOf(address(vault)), 9_700 * _k);
+    }
+
+    function test_loss_belowCap_keepsRemainingRoom() public {
+        uint256 _k = _setUpCapBound();
+        vm.startPrank(strategy);
+        asset.approve(address(vault), 50 * _k);
+        vault.repayDebt(50 * _k);
+        vm.stopPrank();
+
+        _reportLoss(strategy, 100 * _k);
+
+        // the 50k of room the strategy had before the loss is still there, the loss is not
+        assertEq(vault.getStrategyConfig(strategy).maxDebt, 200 * _k);
+        assertEq(vault.totalDebtOf(strategy), 200 * _k);
+        assertEq(vault.creditLimit(strategy), 0);
+    }
+
+    function test_loss_aboveCap_lossWithinExcessKeepsMaxDebt() public {
+        uint256 _k = 1_000 * assetUnit;
+        vault.addStrategy(strategy, 500);
+        _deposit(10_000 * _k);
+        _rebalance(strategy);
+        vm.prank(keeper);
+        vault.updateMaxDebt(strategy, 300 * _k);
+
+        vm.prank(strategy);
+        vault.reportLoss(100 * _k);
+
+        assertEq(vault.getStrategyConfig(strategy).maxDebt, 300 * _k);
+        assertEq(vault.totalDebtOf(strategy), 400 * _k);
+        assertEq(vault.excessDebt(strategy), 100 * _k);
+    }
+
+    function test_loss_aboveCap_lossCrossingCapCutsMaxDebtToDebt() public {
+        uint256 _k = 1_000 * assetUnit;
+        vault.addStrategy(strategy, 500);
+        _deposit(10_000 * _k);
+        _rebalance(strategy);
+        vm.prank(keeper);
+        vault.updateMaxDebt(strategy, 300 * _k);
+
+        _reportLoss(strategy, 250 * _k);
+
+        assertEq(vault.getStrategyConfig(strategy).maxDebt, 250 * _k);
+        assertEq(vault.totalDebtOf(strategy), 250 * _k);
+        assertEq(vault.creditLimit(strategy), 0);
+        // the debtRatio cut now makes the ratio limit (237.9k) bind below the new cap
+        uint256 _ratioLimit = (vault.getStrategyConfig(strategy).debtRatio * vault.totalAssets()) / Constants.MAX_BPS;
+        assertEq(vault.excessDebt(strategy), 250 * _k - _ratioLimit);
+    }
+
+    function test_loss_ratioBoundWithFiniteCap_keepsMaxDebt() public {
+        uint256 _k = 1_000 * assetUnit;
+        vault.addStrategy(strategy, 500);
+        vault.updateMaxDebt(strategy, 600 * _k);
+        _deposit(10_000 * _k);
+        _rebalance(strategy);
+        assertEq(vault.totalDebtOf(strategy), 500 * _k);
+
+        _reportLoss(strategy, 100 * _k);
+
+        assertEq(vault.getStrategyConfig(strategy).maxDebt, 600 * _k);
+        assertLt(vault.totalDebtOf(strategy), 500 * _k);
+    }
+
+    function test_loss_uncapped_keepsMaxDebt() public {
+        vault.addStrategy(strategy, debtRatio);
+        _deposit(100 * assetUnit);
+        _rebalance(strategy);
+
+        _reportLoss(strategy, 5 * assetUnit);
+
+        assertEq(vault.getStrategyConfig(strategy).maxDebt, UNCAPPED);
+    }
+
+    function test_loss_repeated_cutsMaxDebtEachTime() public {
+        uint256 _k = _setUpCapBound();
+
+        _reportLoss(strategy, 50 * _k);
+        _reportLoss(strategy, 50 * _k);
+        _rebalance(strategy);
+
+        assertEq(vault.getStrategyConfig(strategy).maxDebt, 200 * _k);
+        assertEq(vault.totalDebtOf(strategy), 200 * _k);
+        assertEq(vault.creditLimit(strategy), 0);
+    }
+
+    /// An upgraded strategy reads maxDebt 0: all debt is excess, and a loss must not underflow the cap.
+    function test_loss_zeroCap_keepsMaxDebtAtZero() public {
+        vault.addStrategy(strategy, debtRatio);
+        _deposit(100 * assetUnit);
+        _rebalance(strategy);
+        _simulateUpgradedFrom1_0(strategy);
+
+        vm.prank(strategy);
+        vault.reportLoss(5 * assetUnit);
+
+        assertEq(vault.getStrategyConfig(strategy).maxDebt, 0);
+        assertEq(vault.excessDebt(strategy), 85 * assetUnit);
+    }
+
+    /*/////////////////////////////////////////////////////////////
                             Access control
     /////////////////////////////////////////////////////////////*/
 
