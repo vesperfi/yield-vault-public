@@ -723,8 +723,10 @@ contract YieldVault is ERC4626, ERC20Permit, Ownable, Shutdownable, UUPSUpgradea
      * strategy and vault-level totalDebt. It also reduces the strategy's debtRatio
      * (and the vault's aggregated `_totalDebtRatio`) proportionally so the
      * strategy's credit limit is reduced and funds can be returned to the vault
-     * more quickly. A loss of at least `SEVERE_LOSS_BPS` of totalAssets pauses
-     * deposits until a keeper unpauses.
+     * more quickly. If `maxDebt` was the binding limit before the loss, it is
+     * also reduced by the part of the loss below the cap, so the credit line does
+     * not refill the loss. A loss of at least `SEVERE_LOSS_BPS` of totalAssets
+     * pauses deposits until a keeper unpauses.
      *
      * @param $ Vault storage pointer used to update global and per-strategy state.
      * @param strategy_ Address of the strategy reporting the loss.
@@ -733,12 +735,23 @@ contract YieldVault is ERC4626, ERC20Permit, Ownable, Shutdownable, UUPSUpgradea
     function _reportLoss(VaultStorage storage $, address strategy_, uint256 loss_) internal {
         StrategyConfig storage _config = $._strategyConfig[strategy_];
         if (_config.totalDebt < loss_) revert LossTooHigh();
-        if (loss_ * MAX_BPS >= totalAssets() * SEVERE_LOSS_BPS && !paused()) _pause();
+        uint256 _totalAssetsBefore = totalAssets();
+        if (loss_ * MAX_BPS >= _totalAssetsBefore * SEVERE_LOSS_BPS && !paused()) _pause();
+        uint256 _maxDebt = _config.maxDebt;
+        bool _capWasBinding = _maxDebt < (_config.debtRatio * _totalAssetsBefore) / MAX_BPS;
+
         // increase loss of strategy
         _config.totalLoss += loss_;
         // decrease debt for strategy and vault aka global
         _config.totalDebt -= loss_;
         $._totalDebt -= loss_;
+
+        // cut the cap by the part of the loss below it; debt still above the cap is left to excessDebt
+        if (_capWasBinding && _maxDebt > _config.totalDebt) {
+            uint256 _newMaxDebt = _maxDebt - Math.min(loss_, _maxDebt - _config.totalDebt);
+            emit UpdatedStrategyMaxDebt(strategy_, _maxDebt, _newMaxDebt);
+            _config.maxDebt = _newMaxDebt;
+        }
 
         // calculate change in debtRatio; a loss that wipes out all assets drops the full ratio
         uint256 _totalAssets = totalAssets();

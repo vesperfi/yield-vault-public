@@ -55,7 +55,7 @@ The two are mutually exclusive: if the strategy is below its limit it may draw, 
 
 1. Revert if `profit` and `loss` are both > 0.
 2. **Fee:** `fee = profit × performanceFee / 10 000` (max 20%). Shares are minted to `strategy.feeCollector()` at the post-profit price, net of their own dilution (`fee × (supply + 10^offset) / (totalAssets + profit − fee + 1)`), so they redeem for `fee` (rounded down).
-3. **Loss:** debt −= loss (`LossTooHigh` if loss > debt). `debtRatio` is also cut by `loss × 10 000 / totalAssets`, so a losing strategy is allocated less.
+3. **Loss:** debt −= loss (`LossTooHigh` if loss > debt). `debtRatio` is also cut by `loss × 10 000 / totalAssets`, so a losing strategy is allocated less. If `maxDebt` was the binding limit before the loss, `maxDebt` is also cut by the part of the loss below the cap (emitting `UpdatedStrategyMaxDebt`), so the credit line does not hand the loss straight back. An uncapped or ratio-bound strategy keeps its `maxDebt`.
 4. **Payback:** reporting profit while `payback < excessDebt` reverts (`IncorrectPayback`): no profit is booked until the debt is back in range. Debt −= `min(excessDebt, payback)`.
 5. **Credit:** the credit line is computed after payback, and debt += credit line.
 6. **Net transfer:** `owed = profit + payback`. If `owed < credit` the vault **sends** `credit − owed`; otherwise it **pulls** `owed − credit` with `transferFrom`, so the strategy must have approved the vault. Before transferring, the vault checks that the strategy holds at least `owed − credit` (`InsufficientBalance`).
