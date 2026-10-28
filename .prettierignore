@@ -1,0 +1,13 @@
+lib/
+out/
+cache/
+artifacts/
+typechain-types/
+node_modules/
+deployments/
+releases/
+package-lock.json
+cache_hardhat/
+coverage/
+report/
+safe-batches/

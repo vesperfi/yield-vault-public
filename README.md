@@ -10,11 +10,11 @@ ERC-4626 yield-bearing vaults built on OpenZeppelin upgradeable contracts (UUPS)
 
 ## Roles
 
-| Role | Can |
-|---|---|
-| Owner | Add/remove strategies, update performance fee, minimum deposit, vault rewards, sweep non-asset tokens, upgrade |
-| Maintainer | Update debt ratios and withdraw queue, manage the whitelist (`WhitelistedYieldVault`) |
-| Keeper | Pause/unpause, shutdown/restart, add/remove keepers and maintainers |
+| Role       | Can                                                                                                            |
+| ---------- | -------------------------------------------------------------------------------------------------------------- |
+| Owner      | Add/remove strategies, update performance fee, minimum deposit, vault rewards, sweep non-asset tokens, upgrade |
+| Maintainer | Update debt ratios and withdraw queue, manage the whitelist (`WhitelistedYieldVault`)                          |
+| Keeper     | Pause/unpause, shutdown/restart, add/remove keepers and maintainers                                            |
 
 The owner also passes every keeper and maintainer check.
 

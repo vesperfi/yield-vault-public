@@ -107,11 +107,10 @@ contract MaxDebtUpgrade_Fork_Test is Test {
     }
 
     /// @dev Snapshot every strategy on the live 1.0.0 proxy and prove our slot math matches its layout.
-    function _snapshotStrategies(YieldVault vault_, address[] memory strategies_)
-        internal
-        view
-        returns (StrategySnapshot[] memory _s)
-    {
+    function _snapshotStrategies(
+        YieldVault vault_,
+        address[] memory strategies_
+    ) internal view returns (StrategySnapshot[] memory _s) {
         _s = new StrategySnapshot[](strategies_.length);
         for (uint256 j; j < strategies_.length; j++) {
             address _strategy = strategies_[j];
@@ -156,9 +155,12 @@ contract MaxDebtUpgrade_Fork_Test is Test {
     }
 
     /// Release path, one Safe MultiSend: upgradeToAndCall(newImpl, "") + updateMaxDebt(s, max) for every strategy.
-    function _upgradeAndRaiseCaps(YieldVault vault_, address newImpl_, address owner_, address[] memory strategies_)
-        internal
-    {
+    function _upgradeAndRaiseCaps(
+        YieldVault vault_,
+        address newImpl_,
+        address owner_,
+        address[] memory strategies_
+    ) internal {
         vm.startPrank(owner_);
         vault_.upgradeToAndCall(newImpl_, "");
         for (uint256 j; j < strategies_.length; j++) {

@@ -18,7 +18,7 @@ task('check-upgrades', 'After the rollout, check each contract across its own up
     'from',
     'Look for upgrade events from this block, e.g. the implementations deploy block',
     undefined,
-    types.int
+    types.int,
   )
   .addOptionalParam('vaults', 'Comma-separated vault addresses (default: every vault in releases/<release>)')
   .addOptionalParam('release', 'Network whose releases/ and deployments/ to use (required on a fork)')

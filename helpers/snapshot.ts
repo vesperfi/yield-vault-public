@@ -93,7 +93,7 @@ export async function takeSnapshots(
   hre: HardhatRuntimeEnvironment,
   release: string,
   vaults?: string,
-  block?: number
+  block?: number,
 ): Promise<Snapshots> {
   const blockTag = block ?? (await hre.ethers.provider.getBlockNumber());
   const contracts: Record<string, Snapshot> = {};
@@ -144,7 +144,7 @@ export function compareSnapshots(
   hre: HardhatRuntimeEnvironment,
   before: Snapshots,
   after: Snapshots,
-  upgraded: string[]
+  upgraded: string[],
 ) {
   console.log(`Comparing block ${before.block} with block ${after.block}`);
   const expectUpgrade = new Set(upgraded.map((a) => a.toLowerCase()));

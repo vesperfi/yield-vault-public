@@ -30,7 +30,7 @@ export async function planVault(
   target: Target,
   implementationFor: (type: VaultType) => Promise<string>,
   release: string,
-  skipped: Set<string>
+  skipped: Set<string>,
 ): Promise<Plan> {
   const address = hre.ethers.getAddress(target.address);
   const skip = (reason: string, extra: Partial<Plan> = {}): Plan => ({
@@ -84,7 +84,7 @@ export async function planFactory(
   hre: HardhatRuntimeEnvironment,
   route: (owner: string) => ReturnType<typeof resolveOwnerRoute>,
   address: string,
-  implementationFor: (type: VaultType) => Promise<string>
+  implementationFor: (type: VaultType) => Promise<string>,
 ): Promise<Plan> {
   const factory = await hre.ethers.getContractAt('YieldVaultFactory', address);
   const owner = await factory.owner();
@@ -127,7 +127,7 @@ export async function resolveImplementation(
   hre: HardhatRuntimeEnvironment,
   release: string,
   type: VaultType,
-  local: boolean
+  local: boolean,
 ): Promise<string> {
   const contract = CONTRACT_NAME[type];
   const deployment = implementationDeployment(release, type);
@@ -162,6 +162,6 @@ export function printPlan(caller: string, plans: Plan[]) {
       calls: p.calls.length,
       strategies: p.strategies ?? '',
       note: p.reason ?? '',
-    }))
+    })),
   );
 }

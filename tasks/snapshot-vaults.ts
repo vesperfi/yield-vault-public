@@ -19,7 +19,7 @@ task('snapshot-vaults', 'Snapshot vault and factory state, and/or diff it agains
     'block',
     'Read at this block (default: latest), e.g. the Safe execution block - 1',
     undefined,
-    types.int
+    types.int,
   )
   .addOptionalParam('out', 'Write the snapshot to this JSON file')
   .addOptionalParam('diff', 'Compare with this earlier snapshot; every vault outside skip.json must be upgraded')
@@ -32,7 +32,7 @@ task('snapshot-vaults', 'Snapshot vault and factory state, and/or diff it agains
       fs.mkdirSync(path.dirname(args.out), { recursive: true });
       fs.writeFileSync(args.out, `${JSON.stringify(snapshots, null, 2)}\n`);
       console.log(
-        `Wrote ${Object.keys(snapshots.contracts).length} contracts at block ${snapshots.block} to ${args.out}`
+        `Wrote ${Object.keys(snapshots.contracts).length} contracts at block ${snapshots.block} to ${args.out}`,
       );
     }
     if (args.diff) {

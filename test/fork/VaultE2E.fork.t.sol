@@ -165,8 +165,9 @@ abstract contract VaultE2E is Test {
         _debts = new uint256[](_strategies.length);
         for (uint256 j; j < _strategies.length; j++) {
             vm.prank(IStrategy(_strategies[j]).keepers()[0]);
-            (bool _ok, bytes memory _err) =
-                _strategies[j].call(abi.encodeWithSignature("rebalance(uint256,uint256)", 0, type(uint256).max));
+            (bool _ok, bytes memory _err) = _strategies[j].call(
+                abi.encodeWithSignature("rebalance(uint256,uint256)", 0, type(uint256).max)
+            );
             if (!_ok) console2.logBytes(_err);
             assertTrue(_ok, string.concat(vault_.symbol(), ": rebalance ", vm.toString(_strategies[j])));
             _debts[j] = vault_.totalDebtOf(_strategies[j]);
@@ -195,7 +196,7 @@ abstract contract VaultE2E is Test {
         Vm.DirEntry[] memory _files = vm.readDir(string.concat("releases/", CHAIN));
         for (uint256 f; f < _files.length; f++) {
             string memory _json = vm.readFile(_files[f].path);
-            for (uint256 i;; i++) {
+            for (uint256 i; ; i++) {
                 string memory _key = string.concat(".vaults[", vm.toString(i), "].address");
                 if (!vm.keyExistsJson(_json, _key)) break;
                 address _vault = vm.parseJsonAddress(_json, _key);
@@ -238,9 +239,10 @@ contract VaultE2E_Next_Fork_Test is VaultE2E {
         address[] memory _strategies = vault_.getStrategies();
         vm.startPrank(vault_.owner());
         if (_strategies.length <= 1) {
-            bytes memory _uncap = _strategies.length == 1
-                ? abi.encodeCall(YieldVault.updateMaxDebt, (_strategies[0], type(uint256).max))
-                : bytes("");
+            bytes memory _uncap =
+                _strategies.length == 1
+                    ? abi.encodeCall(YieldVault.updateMaxDebt, (_strategies[0], type(uint256).max))
+                    : bytes("");
             vault_.upgradeToAndCall(_impl, _uncap);
         } else {
             vault_.upgradeToAndCall(_impl, "");
@@ -330,8 +332,9 @@ contract VaultE2E_Next_Fork_Test is VaultE2E {
         string memory _path = string.concat("deployments/", CHAIN, "/", contract_, "_Implementation.json");
         address _impl = vm.exists(_path) ? vm.parseJsonAddress(vm.readFile(_path), ".address") : address(0);
         if (
-            _impl.code.length > 0 && _isTarget(YieldVault(_impl))
-                && YieldVault(_impl).vaultType() == keccak256(bytes(contract_))
+            _impl.code.length > 0 &&
+            _isTarget(YieldVault(_impl)) &&
+            YieldVault(_impl).vaultType() == keccak256(bytes(contract_))
         ) {
             console2.log(contract_, "deployed implementation", _impl);
             return _impl;

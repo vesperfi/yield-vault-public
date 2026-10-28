@@ -24,7 +24,7 @@ task('rehearse-upgrade', 'On a fork: snapshot, upgrade, then diff, in one proces
       hre,
       before,
       after,
-      upgraded.filter((a: string) => !skip.has(a.toLowerCase()))
+      upgraded.filter((a: string) => !skip.has(a.toLowerCase())),
     );
     console.log(`Rehearsal passed: ${upgraded.length} upgraded, ${skipped} skipped.`);
   });

@@ -35,9 +35,7 @@ function loadExistingVaults(network: string): ReleaseVaultEntry[] {
   const merged: ReleaseVaultEntry[] = [];
   const seen = new Set<string>();
   for (const f of files) {
-    const manifest: { vaults: ReleaseVaultEntry[] } = JSON.parse(
-      fs.readFileSync(path.join(dir, f), 'utf8'),
-    );
+    const manifest: { vaults: ReleaseVaultEntry[] } = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
     for (const v of manifest.vaults) {
       const k = v.address.toLowerCase();
       if (seen.has(k)) continue;
@@ -54,10 +52,7 @@ function matchingVault(existing: ReleaseVaultEntry[], spec: VaultSpec): ReleaseV
   return existing.find((v) => v.symbol.toLowerCase() === symbol && v.asset.toLowerCase() === asset) ?? null;
 }
 
-export async function createVaultsFromConfig(
-  hre: HardhatRuntimeEnvironment,
-  opts: CreateVaultsOptions,
-): Promise<void> {
+export async function createVaultsFromConfig(hre: HardhatRuntimeEnvironment, opts: CreateVaultsOptions): Promise<void> {
   const { deployments, getNamedAccounts, network } = hre;
   const { get, execute, log } = deployments;
   const { deployer } = await getNamedAccounts();

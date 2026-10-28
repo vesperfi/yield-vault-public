@@ -84,7 +84,7 @@ task('upgrade-vaults', `Upgrade ${SOURCE_VERSION} vaults and factories to ${TARG
       console.log(
         todo.length
           ? '\nPlan only. Re-run with --yes to send direct calls and stage Safe files.'
-          : '\nNothing to upgrade.'
+          : '\nNothing to upgrade.',
       );
       return { upgraded: [], skipped: result.skipped };
     }
@@ -101,7 +101,7 @@ task('upgrade-vaults', `Upgrade ${SOURCE_VERSION} vaults and factories to ${TARG
       for (const call of plan.calls) {
         const unsigned = await hre.deployments.catchUnknownSigner(
           hre.deployments.rawTx({ from: plan.owner as string, ...call, log: true }),
-          { log: false }
+          { log: false },
         );
         if (unsigned) throw new Error(`Expected to sign for ${plan.owner} but hardhat-deploy could not`);
       }
@@ -113,7 +113,7 @@ task('upgrade-vaults', `Upgrade ${SOURCE_VERSION} vaults and factories to ${TARG
         `\nNext: rehearse and propose any staged files, then check once their Safes execute:\n` +
           `  FORK_NODE_URL=<${release} rpc> npx hardhat safe:rehearse --network hardhat --from ${release}\n` +
           `  npx hardhat safe:propose --network ${release}\n` +
-          `  npx hardhat check-upgrades --network ${release} --from <implementations deploy block>`
+          `  npx hardhat check-upgrades --network ${release} --from <implementations deploy block>`,
       );
     }
     return result;

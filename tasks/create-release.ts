@@ -97,10 +97,7 @@ function listReleaseFiles(network: string): string[] {
     .map((f) => path.join(dir, f));
 }
 
-function previousStateForFactory(
-  network: string,
-  factoryAddress: string,
-): Omit<StoredManifest, 'network'> | null {
+function previousStateForFactory(network: string, factoryAddress: string): Omit<StoredManifest, 'network'> | null {
   const target = factoryAddress.toLowerCase();
   for (const file of listReleaseFiles(network)) {
     const m: StoredManifest = JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -171,10 +168,7 @@ function discoverFactories(networkName: string): FactoryRef[] {
   return refs;
 }
 
-async function blockTimestamp(
-  provider: JsonRpcProvider,
-  blockNumber: number,
-): Promise<{ date: string; iso: string }> {
+async function blockTimestamp(provider: JsonRpcProvider, blockNumber: number): Promise<{ date: string; iso: string }> {
   const b = await provider.getBlock(blockNumber);
   const ts = new Date((b?.timestamp ?? 0) * 1000);
   return { date: ts.toISOString().slice(0, 10), iso: ts.toISOString() };
@@ -211,7 +205,13 @@ async function buildImplRef(
   // be re-derived from chain. Preserve previously-curated metadata when the impl address
   // is unchanged instead of blanking it.
   if (prevRef && prevRef.address.toLowerCase() === factoryView.toLowerCase()) {
-    return { address: factoryView, version: version ?? prevRef.version, deployer: prevRef.deployer, block: prevRef.block, tx: prevRef.tx };
+    return {
+      address: factoryView,
+      version: version ?? prevRef.version,
+      deployer: prevRef.deployer,
+      block: prevRef.block,
+      tx: prevRef.tx,
+    };
   }
   return { address: factoryView, version, deployer: '', block: 0, tx: '' };
 }
@@ -272,10 +272,7 @@ async function queryVaultEvents(
 // Vault entries are seeded with the deploy-time owner and version; ownership can move
 // afterwards (Ownable2Step) and vaults can be upgraded, so every scan re-reads owner() and
 // version() and updates the entry. A failed call keeps the previously recorded value.
-async function refreshVaults(
-  provider: JsonRpcProvider,
-  vaults: VaultEntry[],
-): Promise<number> {
+async function refreshVaults(provider: JsonRpcProvider, vaults: VaultEntry[]): Promise<number> {
   let changed = 0;
   await Promise.all(
     vaults.map(async (v) => {
@@ -371,7 +368,12 @@ async function processFactory(
 
   const vaultImpls = {
     vault: await buildImplRef(vaultImplAddr, artifactSafe(VAULT_IMPL_NAME), provider, prev?.vaultImpls.vault ?? null),
-    whitelisted: await buildImplRef(whitelistedImplAddr, artifactSafe(WHITELISTED_IMPL_NAME), provider, prev?.vaultImpls.whitelisted ?? null),
+    whitelisted: await buildImplRef(
+      whitelistedImplAddr,
+      artifactSafe(WHITELISTED_IMPL_NAME),
+      provider,
+      prev?.vaultImpls.whitelisted ?? null,
+    ),
   };
 
   const factoryEntry: ContractRef = {

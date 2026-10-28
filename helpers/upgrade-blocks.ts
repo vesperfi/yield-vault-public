@@ -15,7 +15,7 @@ export async function upgradeBlocks(
   hre: HardhatRuntimeEnvironment,
   addresses: string[],
   fromBlock: number,
-  toBlock: number
+  toBlock: number,
 ): Promise<Map<string, { first: number; last: number }>> {
   const topics = [EVENTS.map((e) => hre.ethers.id(e))];
   const blocks = new Map<string, { first: number; last: number }>();
