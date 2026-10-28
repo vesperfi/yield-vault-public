@@ -7,12 +7,12 @@
 
 `YieldVault` is an upgradeable ERC-4626 vault. Users deposit one asset (USDC, USDT, WETH, WBTC, cbBTC, hemiBTC, frxUSD) and receive 18-decimal shares. The vault earns nothing by itself. It **lends** idle assets to registered **strategies**, which deploy them into external protocols and report profit or loss back.
 
-| Contract | Role |
-|---|---|
-| `src/YieldVault.sol` | Core vault: ERC-4626 + Permit + Ownable2Step + pause/shutdown + UUPS |
-| `src/WhitelistedYieldVault.sol` | Same, but deposit/mint need a whitelisted `msg.sender` and withdraw/redeem a whitelisted share `owner_` |
-| `src/ShutdownableUpgradeable.sol` | Adds a `shutdown` state on top of OZ `Pausable` |
-| `src/YieldVaultFactory.sol` | Non-upgradeable, owner-only factory deploying ERC-1967 proxies; checks `vaultType()` when an implementation is set |
+| Contract                          | Role                                                                                                               |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `src/YieldVault.sol`              | Core vault: ERC-4626 + Permit + Ownable2Step + pause/shutdown + UUPS                                               |
+| `src/WhitelistedYieldVault.sol`   | Same, but deposit/mint need a whitelisted `msg.sender` and withdraw/redeem a whitelisted share `owner_`            |
+| `src/ShutdownableUpgradeable.sol` | Adds a `shutdown` state on top of OZ `Pausable`                                                                    |
+| `src/YieldVaultFactory.sol`       | Non-upgradeable, owner-only factory deploying ERC-1967 proxies; checks `vaultType()` when an implementation is set |
 
 ## 2. Accounting model
 
@@ -30,10 +30,10 @@ Per-strategy state (`getStrategyConfig` returns it in this order): `active, tota
 
 ## 3. User flows
 
-| | Paused | Shut down | Other checks |
-|---|---|---|---|
-| `deposit` / `mint` | ✖ | ✖ | amount ≥ `minimumDepositLimit` (default 1) |
-| `withdraw` / `redeem` | ✔ | ✖ | non-zero amount; pulls from strategies if idle is short (§5) |
+|                       | Paused | Shut down | Other checks                                                 |
+| --------------------- | ------ | --------- | ------------------------------------------------------------ |
+| `deposit` / `mint`    | ✖      | ✖         | amount ≥ `minimumDepositLimit` (default 1)                   |
+| `withdraw` / `redeem` | ✔      | ✖         | non-zero amount; pulls from strategies if idle is short (§5) |
 
 ## 4. Rebalance: how strategies draw and return funds
 
@@ -54,7 +54,7 @@ The two are mutually exclusive: if the strategy is below its limit it may draw, 
 **`reportEarning` order of operations** (`msg.sender` must be an active strategy):
 
 1. Revert if `profit` and `loss` are both > 0.
-2. **Fee:** `fee = profit × performanceFee / 10 000` (max 20%). Shares worth `fee` are minted to `strategy.feeCollector()` at the pre-profit price.
+2. **Fee:** `fee = profit × performanceFee / 10 000` (max 20%). Shares are minted to `strategy.feeCollector()` at the post-profit price, net of their own dilution (`fee × (supply + 10^offset) / (totalAssets + profit − fee + 1)`), so they redeem for `fee` (rounded down).
 3. **Loss:** debt −= loss (`LossTooHigh` if loss > debt). `debtRatio` is also cut by `loss × 10 000 / totalAssets`, so a losing strategy is allocated less.
 4. **Payback:** reporting profit while `payback < excessDebt` reverts (`IncorrectPayback`): no profit is booked until the debt is back in range. Debt −= `min(excessDebt, payback)`.
 5. **Credit:** the credit line is computed after payback, and debt += credit line.
@@ -64,12 +64,12 @@ The vault does not verify profit. Each strategy's `tvl()` is therefore part of t
 
 **Worked example** (USDC, 10% fee). Start: idle 200 000; strategy A debt 500 000 (ratio 70%, raised from 60%); strategy B debt 300 000 (ratio 20%); `totalAssets` 1 000 000, so `vaultLimit` = 900 000.
 
-| Event | Computation | Result |
-|---|---|---|
-| A rebalances with `tvl` 510 000 | profit 10 000; excess 0; credit = min(700k − 500k, 900k − 800k, 200k) = **100 000** | Vault sends 100 000 − 10 000 = 90 000. A's debt is 600 000, idle 110 000, `totalAssets` 1 010 000. Fee shares worth 1 000 |
-| Maintainer cuts B to 10% | B's limit = 101 000, so excess = **199 000** | Nothing moves yet |
-| B reports profit 5 000 with payback 100 000 | payback < excess | Reverts `IncorrectPayback` |
-| B rebalances `(0, 0, 199 000)` | credit 0 (B is above its limit) | Vault pulls 199 000. B's debt is 101 000, idle 309 000 |
+| Event                                       | Computation                                                                         | Result                                                                                                                    |
+| ------------------------------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| A rebalances with `tvl` 510 000             | profit 10 000; excess 0; credit = min(700k − 500k, 900k − 800k, 200k) = **100 000** | Vault sends 100 000 − 10 000 = 90 000. A's debt is 600 000, idle 110 000, `totalAssets` 1 010 000. Fee shares worth 1 000 |
+| Maintainer cuts B to 10%                    | B's limit = 101 000, so excess = **199 000**                                        | Nothing moves yet                                                                                                         |
+| B reports profit 5 000 with payback 100 000 | payback < excess                                                                    | Reverts `IncorrectPayback`                                                                                                |
+| B rebalances `(0, 0, 199 000)`              | credit 0 (B is above its limit)                                                     | Vault pulls 199 000. B's debt is 101 000, idle 309 000                                                                    |
 
 ## 5. Withdraw queue
 
@@ -95,12 +95,12 @@ Withdrawals lower `totalAssets`, which lowers every strategy's limit. Strategies
 
 ## 6. Roles
 
-| Role | Powers |
-|---|---|
+| Role                     | Powers                                                                                                                                                                                                          |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Owner** (Ownable2Step) | `addStrategy`, `removeStrategy` (only when debt is 0), performance fee, min deposit, `vaultRewards`, `sweep` (never the asset), **raise** `maxDebt`, **UUPS upgrade**; passes every keeper and maintainer check |
-| **Keeper** | `pause`/`unpause`, `shutdown`/`restart`, add/remove keepers **and** maintainers, **lower** `maxDebt` |
-| **Maintainer** | `updateDebtRatio`, `updateWithdrawQueue` (every active strategy exactly once), whitelist, **lower** `maxDebt` |
-| **Strategy** | `reportEarning`, `reportLoss`, `repayDebt` for itself |
+| **Keeper**               | `pause`/`unpause`, `shutdown`/`restart`, add/remove keepers **and** maintainers, **lower** `maxDebt`                                                                                                            |
+| **Maintainer**           | `updateDebtRatio`, `updateWithdrawQueue` (every active strategy exactly once), whitelist, **lower** `maxDebt`                                                                                                   |
+| **Strategy**             | `reportEarning`, `reportLoss`, `repayDebt` for itself                                                                                                                                                           |
 
 `governor()` returns `owner()` and `token()` returns `asset()`. These shims exist for Vesper strategies.
 
@@ -115,28 +115,28 @@ Changing a factory implementation only affects vaults created afterwards.
 
 ## 8. Deployments and release files
 
-| Path | Contents |
-|---|---|
-| `deployments/<net>/*.json` | hardhat-deploy artifacts: implementations and factory |
+| Path                         | Contents                                                                                                                                 |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `deployments/<net>/*.json`   | hardhat-deploy artifacts: implementations and factory                                                                                    |
 | `releases/<net>/<date>.json` | **Manifest:** factory, implementations, and every vault found from factory events (`type, address, name, symbol, asset, owner, version`) |
-| `releases/scan-state.json` | Last scanned block per factory |
-| `deploy-config/<net>/*.json` | Vault creation inputs |
+| `releases/scan-state.json`   | Last scanned block per factory                                                                                                           |
+| `deploy-config/<net>/*.json` | Vault creation inputs                                                                                                                    |
 
 Flow: `npm run deploy:<net>` → `create-vaults:<net>` / `create-whitelisted-vaults:<net>` → `release:<net>`. Manifest `owner` and `version` are values recorded at creation, so check the live `owner()` and `version()`.
 
 **Ethereum** (`releases/ethereum/2026-02-07.json`): factory `0x8D15A9220b1658C11D6D6E2e667B43bf73794d73`; implementations `YieldVault` `0xFa391eb336aA3094e701E7bDb1ED0cd96AE0fC54` and `WhitelistedYieldVault` `0xf98F32D76d206ab4971be058Ef9A38CA4C21c514`.
 
-| Vault (symbol) | Type | Address |
-|---|---|---|
-| Vetro Vault USDC (vvUSDC) | Whitelisted | `0xe3DA4B83C9dd4c4D185ecE42077462b3F35c454a` |
-| Vetro Vault USDT (vvUSDT) | Whitelisted | `0x6d134cAAD0CA29Cd6ea145f6C0DC766076690547` |
-| Vetro Vault WBTC (vvWBTC) | Whitelisted | `0x30c410D92e54B2b492D725D6CEBed98891817C91` |
-| Vetro Vault cbBTC (vvcbBTC) | Whitelisted | `0xD954d72D885f8409bCBe3f15ad2fc3EcA4a5Ba33` |
-| Vetro Vault hemiBTC (vvhemiBTC) | Whitelisted | `0x54b8a87c9f85Dd2515CaAE1fad2dd85199900076` |
-| Vetro Vault frxUSD (vvfrxUSD) | Whitelisted | `0xBd44B65cE2b7c736724E0AE7e008CE3Fb00697d8` |
+| Vault (symbol)                          | Type        | Address                                      |
+| --------------------------------------- | ----------- | -------------------------------------------- |
+| Vetro Vault USDC (vvUSDC)               | Whitelisted | `0xe3DA4B83C9dd4c4D185ecE42077462b3F35c454a` |
+| Vetro Vault USDT (vvUSDT)               | Whitelisted | `0x6d134cAAD0CA29Cd6ea145f6C0DC766076690547` |
+| Vetro Vault WBTC (vvWBTC)               | Whitelisted | `0x30c410D92e54B2b492D725D6CEBed98891817C91` |
+| Vetro Vault cbBTC (vvcbBTC)             | Whitelisted | `0xD954d72D885f8409bCBe3f15ad2fc3EcA4a5Ba33` |
+| Vetro Vault hemiBTC (vvhemiBTC)         | Whitelisted | `0x54b8a87c9f85Dd2515CaAE1fad2dd85199900076` |
+| Vetro Vault frxUSD (vvfrxUSD)           | Whitelisted | `0xBd44B65cE2b7c736724E0AE7e008CE3Fb00697d8` |
 | Vesper Whitelisted Vault USDC (vwvUSDC) | Whitelisted | `0x3aEd4dd0b5ba616156Fa352274670c18D2Ec2A81` |
-| Vesper Whitelisted Vault ETH (vwvETH) | Whitelisted | `0x025a05f1967521806BB4c8a10Ba4b8c00A794F65` |
-| Vesper Vault hemiBTC (vvhemiBTC) | Vault | `0x0BBb87b65BD3415187c74C6173E1E048204e0b9F` |
+| Vesper Whitelisted Vault ETH (vwvETH)   | Whitelisted | `0x025a05f1967521806BB4c8a10Ba4b8c00A794F65` |
+| Vesper Vault hemiBTC (vvhemiBTC)        | Vault       | `0x0BBb87b65BD3415187c74C6173E1E048204e0b9F` |
 
 The manifest also lists vaults with no strategies attached: `0x0612…90ab`, `0x8C78…0811`, `0x3D58…1377` and `0x7e81…20d0`. Two of these have name and symbol swapped on-chain.
 **Hemi:** factory `0x5132113A20254d0e064930E7c975698a4FceDc5D` and implementation `0x46db7ee9b344A388f9da53CFddc7Fc57ae5efbAa`, with no vaults in the manifest. **Hemi testnet:** factory `0x6A18244c9aBb625651cd9c61654404e76E383aAe`.
